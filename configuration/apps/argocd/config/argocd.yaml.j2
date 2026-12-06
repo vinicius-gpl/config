@@ -16,16 +16,17 @@ spec:
   valuesContent: |-
     configs:
       cm:
-        url: http://{{ ansible_facts['wt0']['ipv4']['address'] }}:{{ argocd_node_port }}
+        url: http://{{ ansible_facts['wt0']['ipv4']['address'] }}:8080
       params:
-        # Acesso só pela VPN (NodePort no IP do NetBird), sem TLS próprio: o túnel já cifra.
+        # Acesso só pela VPN, sem TLS próprio: o túnel já cifra.
         server.insecure: true
     # Enxuto: sem SSO (Dex) e sem notificações.
     dex:
       enabled: false
     notifications:
       enabled: false
+    # Rede do host, porta 8080: o NetBird descarta o tráfego da VPN que o host encaminha (NodePort -> pod),
+    # mas aceita o que o host atende direto. No IP público o firewalld não abre a 8080.
     server:
-      service:
-        type: NodePort
-        nodePortHttp: {{ argocd_node_port }}
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
