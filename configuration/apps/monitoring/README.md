@@ -19,10 +19,10 @@ Por padrão, a stack só é implantada quando você passar a tag explicitamente 
 
 ```bash
 # Deploy no servidor alvo (ex: hetzner ou oracle)
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/deploy.yml --tags "monitoring"
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml --tags "monitoring"
 
 # Ou passar a flag via extra-vars:
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/deploy.yml -e "monitoring_enabled=true"
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml -e "monitoring_enabled=true"
 ```
 
 ---
@@ -31,10 +31,10 @@ ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/an
 
 ```bash
 # Parar e remover containers
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/clean.yml --tags "monitoring"
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/clean.yml --tags "monitoring"
 
 # Remover também os volumes de dados persistentes:
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/clean.yml --tags "monitoring" -e "remove_volumes=true"
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/clean.yml --tags "monitoring" -e "remove_volumes=true"
 ```
 
 ---

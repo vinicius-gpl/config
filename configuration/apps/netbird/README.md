@@ -25,13 +25,19 @@ O NetBird moderno possui um **Identity Provider (IdP) embarcado** (Dex) nativo c
 
 ---
 
-## 📋 Configuração no `hosts.ini`
+## 📋 Configuração no `hosts.yml`
 
 Basta declarar o servidor sob `[servers]` com seu domínio. O Ansible gera automaticamente as chaves criptográficas necessárias se você não as fornecer:
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root domain=seu-dominio.com email=admin@seu-dominio.com
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          domain: seu-dominio.com
+          email: admin@seu-dominio.com
 ```
 
 ### Variáveis Opcionais (se quiser fixar seus próprios segredos):
@@ -51,7 +57,7 @@ IP_DO_SERVIDOR ansible_user=root domain=seu-dominio.com email=admin@seu-dominio.
 
 ### Via Terminal (Ansible local):
 ```bash
-ansible-playbook -i configuration/servers/oracle/inventory.ini configuration/ansible/deploy.yml --tags "base,caddy,netbird"
+ansible-playbook -i configuration/servers/oracle/inventory.yml configuration/ansible/deploy.yml --tags "base,caddy,netbird"
 ```
 
 ---

@@ -17,7 +17,7 @@ Hetzner:  portainer_agent (serviço global do Swarm) ──▶ portainer.viniciu
 
 1. Ansible Deploy: `server` = `oracle`, `step` = `portainer` (sobe o `portainer-ee:lts`, publica o site no Caddy e abre a 8000).
 2. Hetzner: cadastre `portainer_edge_id` e `portainer_edge_key` **na mesma linha do host** da secret
-   `ANSIBLE_HOSTS_INI` do Environment `hetzner` e rode `server` = `hetzner`, `step` = `portainer-agent`.
+   `ANSIBLE_INVENTORY` do Environment `hetzner` e rode `server` = `hetzner`, `step` = `portainer-agent`.
    O playbook sobe o agente como serviço global do Swarm (stack `portainer`, serviço `agent`).
 
 ## Environment da Hetzner

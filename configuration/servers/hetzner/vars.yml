@@ -1,22 +1,10 @@
 # Non-secret variables for the hetzner server (loaded by the deploy workflow and,
 # locally, with `-e @configuration/servers/hetzner/vars.yml`).
 
-# Sem Swarm: o Portainer cria stacks Compose aqui (clone, build e up), o que o Swarm não faz (docker stack
-# deploy ignora o build:). O agente do Portainer sobe como container comum. Para sair do Swarm num servidor
-# que já está nele: workflow Ansible Clean, etapa swarm.
+# Sem Swarm: os apps rodam no k3s.
 swarm_enabled: false
 
-# Komodo agent name in the panel (the `swarm`/`server` of the stacks).
-komodo_server_name: hetzner
-
-# Postgres of the apps (apps/postgres): the `all` step also prepares it.
-postgres_enabled: true
-
-# Portainer: o servidor roda na Oracle (portainer.vinicius-gpl.com); aqui roda só o Edge Agent
-# (serviço global do Swarm), que conecta de dentro para fora. O `all` também sobe o agente.
-portainer_agent_enabled: true
-
-# k3s (apps/k3s): este servidor é o agente do cluster, onde os apps rodam. O servidor (control plane)
-# e o Argo CD ficam na Oracle, alcançada pelo IP dela no NetBird.
-k3s_agent_enabled: true
-k3s_server_url: "https://100.96.113.83:6443"
+# k3s (apps/k3s): o cluster roda aqui com um nó só (control plane, apps e Argo CD).
+# O Argo CD (apps/argocd) fica só na VPN: http://<IP do NetBird deste servidor>:30080.
+k3s_server_enabled: true
+argocd_enabled: true

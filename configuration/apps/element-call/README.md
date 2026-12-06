@@ -47,7 +47,7 @@ O serviço fica **acessível pela internet** (sem exigir VPN dos participantes),
 
 Você **não é obrigado** a passar nenhuma variável extra (se não passar, ele cria o usuário `admin` e salva uma senha gerada em `/opt/element-call/secrets.yml` no servidor).
 
-Se quiser definir seu próprio usuário e senha, basta passar no comando (ou colocar no `hosts.ini` / `vars.yml`):
+Se quiser definir seu próprio usuário e senha, basta passar no comando (ou colocar no `hosts.yml` / `vars.yml`):
 
 | Variável | Padrão | Descrição |
 |---|---|---|
@@ -66,13 +66,13 @@ Se quiser definir seu próprio usuário e senha, basta passar no comando (ou col
 ### Via Terminal (Ansible local):
 ```bash
 # Servidor Oracle (definindo seu usuário e senha)
-ansible-playbook -i configuration/servers/oracle/hosts.ini configuration/ansible/deploy.yml \
+ansible-playbook -i configuration/servers/oracle/hosts.yml configuration/ansible/deploy.yml \
   -e @configuration/servers/oracle/vars.yml \
   -e "element_call_user=vinicius element_call_password=SUA_SENHA_AQUI" \
   --tags element-call
 
 # Servidor Hetzner (definindo seu usuário e senha)
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/deploy.yml \
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml \
   -e "element_call_user=vinicius element_call_password=SUA_SENHA_AQUI" \
   --tags element-call
 ```

@@ -1,6 +1,6 @@
-# 📋 Guia de Formatos do `hosts.ini` (Inventário Ansible)
+# 📋 Guia de Formatos do `hosts.yml` (Inventário Ansible)
 
-Este documento detalha todos os formatos aceitos pelo Ansible no repositório, quais variáveis são necessárias para cada app e exemplos prontos para copiar e colar nas Secrets (`ANSIBLE_HOSTS_INI`).
+Este documento detalha todos os formatos aceitos pelo Ansible no repositório, quais variáveis são necessárias para cada app e exemplos prontos para copiar e colar nas Secrets (`ANSIBLE_INVENTORY`).
 
 > Variáveis **não secretas** de um servidor (sites do Caddy, túneis, rede da VPN) ficam versionadas em
 > `configuration/servers/<servidor>/vars.yml` e são carregadas automaticamente pelo workflow de deploy.
@@ -8,13 +8,19 @@ Este documento detalha todos os formatos aceitos pelo Ansible no repositório, q
 
 ---
 
-## 📌 Estrutura Geral de uma Linha no `hosts.ini`
+## 📌 Estrutura Geral do `hosts.yml`
 
-Cada servidor é declarado sob o grupo `[servers]` (ou `[relay_servers]`), seguido pelo **IP ou Domínio** e suas variáveis em formato `chave=valor`:
+Cada servidor é declarado em `all.children.servers.hosts` (ou no grupo `relay_servers`), pelo **IP ou Domínio**, com as suas variáveis em `chave: valor` logo abaixo. Para converter um inventário INI antigo: `python configuration/servers/ini2yml.py <arquivo.ini>`.
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root variavel1=valor variavel2=valor
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          variavel1: valor
+          variavel2: valor
 ```
 
 ---
@@ -22,14 +28,19 @@ IP_DO_SERVIDOR ansible_user=root variavel1=valor variavel2=valor
 ## 1. Formato: Servidor Relay (Hetzner)
 > **Apps típicos:** Caddy (Reverse Proxy com SSL) + WireGuard (wg-easy) + Portainer + Beszel Agent.
 
-```ini
-[servers]
-192.168.0.1 ansible_user=root ansible_ssh_forward_agent=true \
-  email=admin@meudominio.com \
-  domain=meudominio.com \
-  wg_host=meudominio.com \
-  wg_password=MinhaSenhaForteDaVPN123 \
-  beszel_key="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... chave_gerada_pelo_hub"
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        192.168.0.1:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          email: admin@meudominio.com
+          domain: meudominio.com
+          wg_host: meudominio.com
+          wg_password: MinhaSenhaForteDaVPN123
+          beszel_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... chave_gerada_pelo_hub"
 ```
 
 ### O que cada variável faz:
@@ -47,12 +58,18 @@ IP_DO_SERVIDOR ansible_user=root variavel1=valor variavel2=valor
 ## 2. Formato: Servidor Oracle Cloud (VPS com usuário não-root)
 > **Importante na Oracle:** O usuário padrão geralmente é `ubuntu` ou `opc`, e é necessário habilitar elevação de privilégios (`ansible_become=true`).
 
-```ini
-[servers]
-150.136.x.x ansible_user=ubuntu ansible_become=true ansible_ssh_forward_agent=true \
-  email=admin@meudominio.com \
-  domain=oracle.meudominio.com \
-  beszel_key="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... chave_gerada_pelo_hub"
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        150.136.x.x:
+          ansible_user: ubuntu
+          ansible_become: true
+          ansible_ssh_forward_agent: true
+          email: admin@meudominio.com
+          domain: oracle.meudominio.com
+          beszel_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... chave_gerada_pelo_hub"
 ```
 
 > **Atenção:** Como o usuário é `ubuntu`, cadastre a senha do `sudo` na secret **`ANSIBLE_BECOME_PASSWORD`** (ou `ORACLE_ANSIBLE_BECOME_PASSWORD`).
@@ -62,41 +79,51 @@ IP_DO_SERVIDOR ansible_user=root variavel1=valor variavel2=valor
 ## 3. Formato: Servidor Beszel Hub (Central de Monitoramento)
 > Se você subir o **Beszel Hub** (`--tags beszel-hub`), ele criará o painel Web de monitoramento em `http://IP:8090` (ou `https://monitor.meudominio.com` via Caddy).
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
-  email=admin@meudominio.com \
-  domain=meudominio.com
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          email: admin@meudominio.com
+          domain: meudominio.com
 ```
 
 ---
 
 ## 4. Formato: Servidor com Coolify e Supabase (Stack de Desenvolvimento)
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
-  domain=meudominio.com \
-  beszel_key=CHAVE_DO_BESZEL_HUB \
-  coolify_root_email=admin@meudominio.com \
-  coolify_root_password=MinhaSenhaForteCoolifyAa1! \
-  coolify_app_id=GERE_HEX_16 \
-  coolify_app_key=base64:GERE_BASE64_32 \
-  coolify_db_password=GERE_HEX_24 \
-  coolify_redis_password=GERE_HEX_24 \
-  coolify_pusher_app_id=GERE_HEX_16 \
-  coolify_pusher_app_key=GERE_HEX_32 \
-  coolify_pusher_app_secret=GERE_HEX_32 \
-  supabase_postgres_password=GERE_BASE64_18 \
-  supabase_jwt_secret=GERE_HEX_32 \
-  supabase_anon_key=JWT_ANON_ASSINADO \
-  supabase_service_role_key=JWT_SERVICE_ASSINADO \
-  supabase_dashboard_password=GERE_BASE64_18 \
-  supabase_secret_key_base=GERE_HEX_32 \
-  supabase_realtime_enc_key=GERE_HEX_8 \
-  supabase_s3_access_key_id=GERE_HEX_16 \
-  supabase_s3_access_key_secret=GERE_HEX_32 \
-  supabase_profiles=
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          domain: meudominio.com
+          beszel_key: CHAVE_DO_BESZEL_HUB
+          coolify_root_email: admin@meudominio.com
+          coolify_root_password: "MinhaSenhaForteCoolifyAa1!"
+          coolify_app_id: GERE_HEX_16
+          coolify_app_key: base64:GERE_BASE64_32
+          coolify_db_password: GERE_HEX_24
+          coolify_redis_password: GERE_HEX_24
+          coolify_pusher_app_id: GERE_HEX_16
+          coolify_pusher_app_key: GERE_HEX_32
+          coolify_pusher_app_secret: GERE_HEX_32
+          supabase_postgres_password: GERE_BASE64_18
+          supabase_jwt_secret: GERE_HEX_32
+          supabase_anon_key: JWT_ANON_ASSINADO
+          supabase_service_role_key: JWT_SERVICE_ASSINADO
+          supabase_dashboard_password: GERE_BASE64_18
+          supabase_secret_key_base: GERE_HEX_32
+          supabase_realtime_enc_key: GERE_HEX_8
+          supabase_s3_access_key_id: GERE_HEX_16
+          supabase_s3_access_key_secret: GERE_HEX_32
+          supabase_profiles: ""
 ```
 
 ---
@@ -104,9 +131,15 @@ IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
 ## 5. Formato: Servidor NetBird (VPN Mesh & Zero Trust)
 > Sobe o NetBird Server (Management + Signal + Relay) e Dashboard em `https://netbird.meudominio.com`.
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root domain=meudominio.com email=admin@meudominio.com
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          domain: meudominio.com
+          email: admin@meudominio.com
 ```
 
 * Os segredos de sessão, datastore e relay são gerados automaticamente pelo Ansible se não informados.
@@ -117,9 +150,15 @@ IP_DO_SERVIDOR ansible_user=root domain=meudominio.com email=admin@meudominio.co
 ## 6. Formato: Cliente NetBird (Ingressar Nó na VPN)
 > Instala e conecta o cliente NetBird automaticamente usando a Setup Key gerada no painel web.
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root domain=acerola.app netbird_setup_key="CHAVE_SETUP_KEY_DO_PAINEL"
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          domain: acerola.app
+          netbird_setup_key: CHAVE_SETUP_KEY_DO_PAINEL
 ```
 
 * `netbird_setup_key`: A chave gerada no menu **Setup Keys** do seu painel NetBird.
@@ -130,12 +169,17 @@ IP_DO_SERVIDOR ansible_user=root domain=acerola.app netbird_setup_key="CHAVE_SET
 ## 7. Formato: NetBird Reverse Proxy (Proxy Reverso Privado)
 > Sobe o container oficial do NetBird Reverse Proxy (`netbirdio/reverse-proxy:0.80.0`) para expor serviços privados nas portas 80 e 443 com ACME automático.
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
-  netbird_proxy_token="SEU_TOKEN_DO_NETBIRD_PROXY" \
-  netbird_proxy_domain="proxy.meudominio.com" \
-  netbird_proxy_address="https://netbird.meudominio.com:443"
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          netbird_proxy_token: SEU_TOKEN_DO_NETBIRD_PROXY
+          netbird_proxy_domain: proxy.meudominio.com
+          netbird_proxy_address: https://netbird.meudominio.com:443
 ```
 
 * `netbird_proxy_token`: Token gerado no NetBird para autorizar o proxy reverso.
@@ -147,12 +191,17 @@ IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
 ## 8. Formato: Portainer Edge Agent (Conectar Worker ao Portainer Central)
 > Conecta este servidor como nó Edge ao Portainer Server central (ex: na Oracle) via Edge ID e Edge Key.
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
-  domain=acerola.app \
-  portainer_edge_id="EDGE_ID_GERADO_NO_PORTAINER" \
-  portainer_edge_key="EDGE_KEY_GERADA_NO_PORTAINER"
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          domain: acerola.app
+          portainer_edge_id: EDGE_ID_GERADO_NO_PORTAINER
+          portainer_edge_key: EDGE_KEY_GERADA_NO_PORTAINER
 ```
 
 * `portainer_edge_id`: O ID do Edge Environment gerado no Portainer (`Environments` -> `Add environment` -> `Edge Agent Docker`).
@@ -163,11 +212,16 @@ IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
 ## 9. Formato: Sure (Gestão Financeira Pessoal)
 > Sobe o Sure (fork do Maybe Finance) com Web Puma, Worker Sidekiq, PostgreSQL 16 e Redis 7.
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
-  sure_enabled=true \
-  sure_port=3000
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          sure_enabled: true
+          sure_port: 3000
 ```
 
 * `sure_enabled`: Ativa o deploy do Sure no modo `all` (`true`).
@@ -180,39 +234,44 @@ IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
 ## 10. Formato: Servidor All-in-One (100% de Todos os Serviços)
 > Se você quiser subir **absolutamente tudo** do repositório em um único servidor (Caddy, Portainer, WireGuard, NetBird Server, NetBird Client, Beszel Hub, Beszel Agent, Coolify, Supabase, Cockpit):
 
-```ini
-[servers]
-IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
-  domain=meudominio.com \
-  email=admin@meudominio.com \
-  wg_host=meudominio.com \
-  wg_password=MinhaSenhaForteDaVPN123 \
-  wg_allowed_ips="10.0.0.0/24, IP_DO_SERVIDOR/32" \
-  beszel_key="ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... chave_gerada_pelo_hub" \
-  netbird_auth_secret=0123456789abcdef0123456789abcdef \
-  netbird_session_key="GERE_BASE64_32_AQUI==" \
-  netbird_datastore_key="GERE_BASE64_32_AQUI==" \
-  netbird_setup_key="CHAVE_SETUP_KEY_DO_PAINEL" \
-  netbird_mgmt_url=https://netbird.meudominio.com \
-  coolify_root_email=admin@meudominio.com \
-  coolify_root_password=MinhaSenhaForteCoolifyAa1! \
-  coolify_app_id=0123456789abcdef \
-  coolify_app_key=base64:GERE_BASE64_32_AQUI== \
-  coolify_db_password=SenhaForteBancoCoolify123! \
-  coolify_redis_password=SenhaForteRedisCoolify123! \
-  coolify_pusher_app_id=0123456789abcdef \
-  coolify_pusher_app_key=0123456789abcdef0123456789abcdef \
-  coolify_pusher_app_secret=0123456789abcdef0123456789abcdef \
-  supabase_postgres_password=SenhaFortePostgresSupabase123! \
-  supabase_jwt_secret=0123456789abcdef0123456789abcdef \
-  supabase_anon_key=JWT_ANON_ASSINADO_AQUI \
-  supabase_service_role_key=JWT_SERVICE_ROLE_ASSINADO_AQUI \
-  supabase_dashboard_password=SenhaForteDashboardSupabase123! \
-  supabase_secret_key_base=0123456789abcdef0123456789abcdef \
-  supabase_realtime_enc_key=01234567 \
-  supabase_s3_access_key_id=0123456789abcdef0123456789abcdef \
-  supabase_s3_access_key_secret=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
-  supabase_profiles=
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          domain: meudominio.com
+          email: admin@meudominio.com
+          wg_host: meudominio.com
+          wg_password: MinhaSenhaForteDaVPN123
+          wg_allowed_ips: "10.0.0.0/24, IP_DO_SERVIDOR/32"
+          beszel_key: "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAI... chave_gerada_pelo_hub"
+          netbird_auth_secret: 0123456789abcdef0123456789abcdef
+          netbird_session_key: "GERE_BASE64_32_AQUI=="
+          netbird_datastore_key: "GERE_BASE64_32_AQUI=="
+          netbird_setup_key: CHAVE_SETUP_KEY_DO_PAINEL
+          netbird_mgmt_url: https://netbird.meudominio.com
+          coolify_root_email: admin@meudominio.com
+          coolify_root_password: "MinhaSenhaForteCoolifyAa1!"
+          coolify_app_id: 0123456789abcdef
+          coolify_app_key: "base64:GERE_BASE64_32_AQUI=="
+          coolify_db_password: "SenhaForteBancoCoolify123!"
+          coolify_redis_password: "SenhaForteRedisCoolify123!"
+          coolify_pusher_app_id: 0123456789abcdef
+          coolify_pusher_app_key: 0123456789abcdef0123456789abcdef
+          coolify_pusher_app_secret: 0123456789abcdef0123456789abcdef
+          supabase_postgres_password: "SenhaFortePostgresSupabase123!"
+          supabase_jwt_secret: 0123456789abcdef0123456789abcdef
+          supabase_anon_key: JWT_ANON_ASSINADO_AQUI
+          supabase_service_role_key: JWT_SERVICE_ROLE_ASSINADO_AQUI
+          supabase_dashboard_password: "SenhaForteDashboardSupabase123!"
+          supabase_secret_key_base: 0123456789abcdef0123456789abcdef
+          supabase_realtime_enc_key: 01234567
+          supabase_s3_access_key_id: 0123456789abcdef0123456789abcdef
+          supabase_s3_access_key_secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          supabase_profiles: ""
 ```
 
 ---
@@ -262,7 +321,7 @@ IP_DO_SERVIDOR ansible_user=root ansible_ssh_forward_agent=true \
 
 ## 🛠️ Geradores Rápidos de Segredos
 
-Se precisar gerar chaves aleatórias no terminal para colocar no `hosts.ini`:
+Se precisar gerar chaves aleatórias no terminal para colocar no `hosts.yml`:
 
 ```bash
 # Hexadecimal de 16 ou 32 caracteres:
