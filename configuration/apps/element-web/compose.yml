@@ -1,6 +1,7 @@
 # Element Web como stack do Swarm para o Portainer (GitOps). Mesma imagem e config.json
-# do Deployment do Komodo (apps/element), numa stack própria que não publica porta nem
-# entra no Caddy: o nome na rede edge é element-web-gitops.
+# do Deployment do Komodo (apps/element); o Caddy alcança pelo alias element-web na rede
+# edge (element-web:80, como no element-web.caddy.j2). O config.json vem do step element-web
+# do Ansible. Rode só um dos dois: este stack ou o Deployment do Komodo.
 services:
   element-web:
     image: vectorim/element-web:v1.12.32
@@ -9,7 +10,7 @@ services:
     networks:
       edge:
         aliases:
-          - element-web-gitops
+          - element-web
     deploy:
       replicas: 1
       restart_policy:
