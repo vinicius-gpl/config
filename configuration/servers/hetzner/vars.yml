@@ -9,3 +9,9 @@ komodo_server_name: hetzner
 
 # Postgres of the apps (apps/postgres): the `all` step also prepares it.
 postgres_enabled: true
+
+# Portainer CE (apps/portainer): painel dos containers e do Swarm deste servidor,
+# em portainer.<domain>. O `all` também sobe o painel e o Caddy publica o site.
+portainer_enabled: true
+caddy_sites:
+  - portainer/config/portainer.caddy        # portainer.<domain>   público (login do Portainer)

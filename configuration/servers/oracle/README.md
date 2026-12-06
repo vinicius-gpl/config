@@ -19,8 +19,6 @@ termina o TLS, hospeda o NetBird e encaminha os serviços públicos do [PLUTO](.
 | Caddy | Docker (`/opt/caddy`) | `:80`, `:443` | público |
 | NetBird Server + Dashboard | Docker (`/opt/netbird`) | `netbird.vinicius-gpl.com`, `3478/udp` | público |
 | NetBird Client | systemd (`netbird.service`) | `wt0` | — |
-| Portainer | Docker (`/opt/portainer`) | `container.vinicius-gpl.com` | só VPN |
-| Portainer Edge Tunnel | Docker (`/opt/portainer`) | `:8000` | público (agentes Edge) |
 | Beszel Hub | Docker (`/opt/beszel-hub`) | `monitor.vinicius-gpl.com` | só VPN |
 | Cockpit | systemd (`cockpit.socket`, `:9090`) | `cockpit.vinicius-gpl.com` | só VPN |
 | Komodo Core + Periphery | Docker (`/opt/komodo`, `/opt/komodo-periphery`) | `komodo.vinicius-gpl.com` | só VPN (`/listener/*` público) |
@@ -53,7 +51,7 @@ IP_DO_SERVIDOR_ORACLE ansible_user=rocky ansible_become=true ansible_ssh_forward
 
 ## Deploy e limpeza via GitHub Actions
 
-- **Ansible Deploy**: servidor `oracle`, etapa `caddy`, `netbird`, `portainer`, `beszel-hub`, `cockpit` ou `all`.
+- **Ansible Deploy**: servidor `oracle`, etapa `caddy`, `netbird`, `beszel-hub`, `cockpit` ou `all`.
 - **Ansible Clean**: servidor `oracle`, alvo desejado. Em `caddy`, marcar *remove_volumes* apaga `/opt/caddy`
   (configs) e preserva o volume `caddy-data` (certificados).
 
