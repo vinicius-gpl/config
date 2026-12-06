@@ -12,6 +12,7 @@
 #   PORTAINER_TOKEN=<token> ./stack.sh down element --yes remove a stack
 #   ./stack.sh show element                               mostra o registro, sem falar com o Portainer
 #
+# STACK_REFERENCE troca a branch do registro na hora (ex.: refs/heads/feature/x), sem editar o arquivo.
 # Token: Portainer > Settings > Users > seu usuário > Access tokens. Nunca vai para o repositório.
 # O painel é só VPN: rode com a VPN ligada. PORTAINER_URL troca o endereço do painel.
 # Variáveis do registro ("env") são lidas do ambiente do shell na hora de criar a stack.
@@ -82,7 +83,7 @@ case "$cmd" in
 
     body="$(jq -n \
       --arg name "$name" --arg swarm "$swarm_id" --arg sid "$source_id" \
-      --arg repo "$(field repository)" --arg ref "$(field reference)" \
+      --arg repo "$(field repository)" --arg ref "${STACK_REFERENCE:-$(field reference)}" \
       --arg compose "$(field composeFile)" --arg webhook "$webhook" \
       --argjson env "$env_pairs" \
       '{Name: $name, RepositoryReferenceName: $ref, ComposeFile: $compose, Env: $env}
