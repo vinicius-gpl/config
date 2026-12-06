@@ -1,0 +1,10 @@
+{
+  "name": "element-call",
+  "type": "compose",
+  "environment": "hetzner",
+  "source": "config",
+  "reference": "refs/heads/main",
+  "composeFile": "configuration/apps/element-call/compose.yml",
+  "webhook": false,
+  "env": []
+}

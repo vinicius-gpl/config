@@ -4,9 +4,10 @@ O **Element Call** é a plataforma de videoconferência com criptografia ponta-a
 
 ---
 
-> **Deploy:** os 4 containers, junto com o Element Web, são Deployments `element-*` do Komodo no hetzner (`configuration/apps/element`). O Ansible
-> (etapa `element-call`) só gera as configs em `/opt/element-call/config`, o site do Caddy e as regras de
-> firewall, e cria o usuário admin depois que o Komodo sobe o Synapse.
+> **Deploy:** os 4 containers são a stack **Compose** `element-call` do Portainer (`compose.yml`), criada com
+> `apps/portainer/stack.sh up element-call` (precisa do `PORTAINER_TOKEN`). O Ansible (etapa `element-call`) só
+> gera as configs em `/opt/element-call/config`, o site do Caddy e as regras de firewall, e cria o usuário admin
+> depois que a stack sobe o Synapse: rode a etapa antes de criar a stack e de novo depois dela.
 
 ## 🏛️ Por que existem 4 containers?
 

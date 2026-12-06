@@ -120,9 +120,10 @@
   failed_when: false
   tags: [element-call, element_call]
 
-# The containers are the Komodo Deployments element-* (apps/element). Ansible only renders the configs
-# they mount; the admin user is created once Komodo has started Synapse.
-- name: "[element-call] Conferir se o Synapse já está rodando (Komodo)"
+# The containers are the Portainer Compose stack element-call (apps/element-call/compose.yml), with the
+# container names below. Ansible only renders the configs they mount; the admin user is created once
+# the stack has started Synapse (run this step again after creating the stack).
+- name: "[element-call] Conferir se o Synapse já está rodando (stack do Portainer)"
   command: docker inspect --format '{{ "{{" }}.State.Running{{ "}}" }}' element-synapse
   register: synapse_running
   failed_when: false

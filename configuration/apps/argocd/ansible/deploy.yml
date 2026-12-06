@@ -1,0 +1,21 @@
+# =========================================================================
+# === ARGO CD ===
+# =========================================================================
+# Instalado pelo helm-controller do próprio k3s: o manifesto em server/manifests é aplicado sozinho
+# e reaplicado quando muda. Roda no nó de gerenciamento (onde está o servidor k3s).
+
+- name: "[argocd] Gravar o manifesto do Argo CD (HelmChart do k3s)"
+  template:
+    src: "{{ apps_dir }}/argocd/config/argocd.yaml.j2"
+    dest: /var/lib/rancher/k3s/server/manifests/argocd.yaml
+    mode: '0600'
+  tags: [argocd]
+
+- name: "[argocd] Esperar o argocd-server ficar disponível"
+  command: /usr/local/bin/k3s kubectl -n argocd wait --for=condition=Available deployment/argocd-server --timeout=600s
+  register: argocd_wait
+  retries: 10
+  delay: 30
+  until: argocd_wait.rc == 0
+  changed_when: false
+  tags: [argocd]
