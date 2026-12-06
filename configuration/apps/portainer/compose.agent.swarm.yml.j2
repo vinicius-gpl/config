@@ -9,10 +9,10 @@ volumes:
   portainer-agent-data:
 
 services:
-  edge-agent:
+  agent:
     image: portainer/agent:2.45.4
     environment:
-      AGENT_CLUSTER_ADDR: tasks.portainer_edge-agent
+      AGENT_CLUSTER_ADDR: tasks.portainer_agent
       EDGE: "1"
       EDGE_ID: "{{ portainer_edge_id | default('') }}"
       EDGE_KEY: "{{ portainer_edge_key }}"
