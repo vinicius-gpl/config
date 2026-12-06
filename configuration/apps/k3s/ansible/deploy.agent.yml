@@ -1,7 +1,7 @@
 # =========================================================================
 # === K3S AGENT (NÓ DE TRABALHO) ===
 # =========================================================================
-# Entra no cluster do servidor (k3s_server_url) pela VPN do NetBird (wt0). É aqui que os apps rodam.
+# Nó extra: entra no cluster do servidor (k3s_server_url) pela VPN do NetBird (wt0). Hoje nenhum servidor usa.
 
 - name: "[k3s-agent] Exigir o token e o endereço do servidor"
   assert:
@@ -58,7 +58,7 @@
 - name: "[k3s-agent] Instalar o k3s agent ({{ k3s_version }})"
   shell: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" INSTALL_K3S_EXEC=agent sh -
   args:
-    creates: /usr/local/bin/k3s
+    creates: /usr/local/bin/k3s-agent-uninstall.sh
   tags: [k3s-agent, k3s_agent]
 
 - name: "[k3s-agent] Reiniciar o agente se a configuração mudou"

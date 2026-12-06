@@ -14,20 +14,13 @@ spec:
   version: "{{ argocd_chart_version }}"
   targetNamespace: argocd
   valuesContent: |-
-    global:
-      domain: argocd.{{ domain }}
-      # Fica no nó de gerenciamento, que tem o taint de control-plane.
-      nodeSelector:
-        vinicius-gpl.com/role: management
-      tolerations:
-        - key: node-role.kubernetes.io/control-plane
-          operator: Exists
-          effect: NoSchedule
     configs:
+      cm:
+        url: http://{{ ansible_facts['wt0']['ipv4']['address'] }}:{{ argocd_node_port }}
       params:
-        # O TLS termina no Caddy do host (só VPN).
+        # Acesso só pela VPN (NodePort no IP do NetBird), sem TLS próprio: o túnel já cifra.
         server.insecure: true
-    # Enxuto para caber no nó de gerenciamento: sem SSO (Dex) e sem notificações.
+    # Enxuto: sem SSO (Dex) e sem notificações.
     dex:
       enabled: false
     notifications:

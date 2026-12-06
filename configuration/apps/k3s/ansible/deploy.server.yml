@@ -1,8 +1,9 @@
 # =========================================================================
-# === K3S SERVER (CONTROL PLANE) ===
+# === K3S SERVER ===
 # =========================================================================
-# Um cluster só: o servidor (control plane) roda aqui e os agentes entram pela VPN do NetBird (wt0).
-# O nó leva o taint de control-plane: só o que tolera (Argo CD, CoreDNS) roda aqui; os apps vão para os agentes.
+# O cluster roda aqui com um nó só (control plane + apps + Argo CD). Outros servidores entram como
+# agentes (deploy.agent.yml) pelo IP deste no NetBird (wt0).
+# Os NodePorts só respondem no IP da VPN: o que é exposto por NodePort (ex.: Argo CD) fica só na VPN.
 
 - name: "[k3s] Exigir o token do cluster"
   assert:
@@ -13,6 +14,14 @@
 - name: "[k3s] Ler o IP do NetBird (wt0)"
   set_fact:
     k3s_node_ip: "{{ ansible_facts['wt0']['ipv4']['address'] }}"
+  tags: [k3s]
+
+# O RHEL 10 tirou do kernel base módulos que o k3s usa (docs.k3s.io/installation/requirements).
+- name: "[k3s] Instalar kernel-modules-extra (RHEL 10)"
+  dnf:
+    name: "kernel-modules-extra-{{ ansible_kernel }}"
+    state: present
+  when: ansible_os_family == 'RedHat' and ansible_distribution_major_version | int >= 10
   tags: [k3s]
 
 - name: "[k3s] Liberar a VPN e as redes do cluster no firewalld"
@@ -42,10 +51,8 @@
       flannel-iface: wt0
       tls-san:
         - "{{ k3s_node_ip }}"
-      node-taint:
-        - "node-role.kubernetes.io/control-plane=true:NoSchedule"
-      node-label:
-        - "vinicius-gpl.com/role=management"
+      kube-proxy-arg:
+        - "nodeport-addresses={{ k3s_node_ip }}/32"
       # Proxy e load balancer ficam para depois (o Caddy do host já usa 80/443); metrics-server economiza RAM.
       disable:
         - traefik
@@ -59,7 +66,7 @@
 - name: "[k3s] Instalar o k3s server ({{ k3s_version }})"
   shell: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" INSTALL_K3S_EXEC=server sh -
   args:
-    creates: /usr/local/bin/k3s
+    creates: /usr/local/bin/k3s-uninstall.sh
   tags: [k3s]
 
 - name: "[k3s] Reiniciar o k3s se a configuração mudou"
@@ -78,5 +85,9 @@
 
 - name: "[k3s] Esperar o nó ficar Ready"
   command: /usr/local/bin/k3s kubectl wait --for=condition=Ready node --all --timeout=300s
+  register: k3s_node_wait
+  retries: 6
+  delay: 10
+  until: k3s_node_wait.rc == 0
   changed_when: false
   tags: [k3s]

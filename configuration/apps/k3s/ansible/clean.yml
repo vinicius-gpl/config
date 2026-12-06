@@ -1,0 +1,26 @@
+# =========================================================================
+# === K3S (SERVIDOR OU AGENTE) ===
+# =========================================================================
+# Desinstala com os scripts do próprio k3s: para os serviços, remove containers, rede, dados
+# (/var/lib/rancher/k3s) e a configuração (/etc/rancher/k3s).
+
+- name: "[k3s] Desinstalar o k3s server"
+  command: /usr/local/bin/k3s-uninstall.sh
+  args:
+    removes: /usr/local/bin/k3s-uninstall.sh
+  tags: [k3s]
+
+- name: "[k3s] Desinstalar o k3s agent"
+  command: /usr/local/bin/k3s-agent-uninstall.sh
+  args:
+    removes: /usr/local/bin/k3s-agent-uninstall.sh
+  tags: [k3s]
+
+- name: "[k3s] Remover as redes do cluster do firewalld"
+  shell: |
+    firewall-cmd --permanent --zone=trusted --remove-source=10.42.0.0/16 || true
+    firewall-cmd --permanent --zone=trusted --remove-source=10.43.0.0/16 || true
+    firewall-cmd --reload
+  changed_when: false
+  failed_when: false
+  tags: [k3s]

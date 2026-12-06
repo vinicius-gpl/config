@@ -146,8 +146,8 @@
       when: (postgres_enabled | default(false) | bool) or ('postgres' in ansible_run_tags)
       tags: [postgres]
 
-    # Um cluster só: o servidor (control plane + Argo CD) onde k3s_server_enabled=true (oracle),
-    # o agente (onde os apps rodam) onde k3s_agent_enabled=true (hetzner), pela VPN do NetBird.
+    # Cluster k3s: o servidor (control plane, apps e Argo CD) onde k3s_server_enabled=true (hetzner);
+    # agentes extras, se houver, onde k3s_agent_enabled=true, pela VPN do NetBird.
     - name: "[k3s] Deploy k3s Server (control plane)"
       include_tasks: "{{ apps_dir }}/k3s/ansible/deploy.server.yml"
       when: (k3s_server_enabled | default(false) | bool) or ('k3s' in ansible_run_tags)
