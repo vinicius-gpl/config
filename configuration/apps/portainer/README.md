@@ -26,11 +26,32 @@ Hetzner:  portainer_agent (serviço global do Swarm) ──▶ portainer.viniciu
 O painel gera o `EDGE_ID` e a `EDGE_KEY`. Os campos de API e túnel já vêm com
 `https://portainer.vinicius-gpl.com` e `portainer.vinicius-gpl.com:8000`.
 
-## Stack com GitOps
+## Stacks: padrão de nome e criação por código
 
-**Sources** → **Create source** com a URL do repo (repo público não pede credencial). Em
-**Stacks** → **Add stack** → **Repository**: source, `refs/heads/main`, caminho do compose, webhook ligado.
-Nome da stack curto, sem repetir o do serviço (o Swarm monta `<stack>_<serviço>`): stack `element` + serviço `web` = `element_web`.
+**Regra de nome.** O Swarm monta o serviço como `<stack>_<serviço>` e esse underscore não se troca.
+- **Stack** = o nome do app, curto, em kebab: `element`, `acerola-reader`.
+- **Serviço** (chave do compose) = o papel dentro do app, em kebab: `element-web`, `docs`, `relay`.
+- Resultado: `element_element-web`, `acerola-reader_docs`. Nunca `element-web_element-web`.
+
+O nome da stack **não existe no compose** (é argumento do `docker stack deploy`, e o `name:` do topo
+o Swarm rejeita). Por isso ele mora num registro no Git, `stacks/<stack>.json`, e um script cria a
+stack pela API do Portainer, com o repo, a branch, o compose e o webhook, sem digitar nada na tela:
+
+```bash
+export PORTAINER_TOKEN=...        # Settings > Users > seu usuário > Access tokens (nunca no repo)
+./stack.sh show element           # mostra o registro (sem falar com o Portainer)
+./stack.sh up   element           # cria a stack e imprime a URL do webhook
+./stack.sh down element --yes     # remove
+```
+
+Precisa de `curl` e `jq`, e da VPN ligada (o painel é só VPN). Variáveis que o app precisa
+(segredos) vão em `"env": ["NOME"]` no registro e são lidas do shell na hora de criar; os valores
+nunca entram no repo. Depois de criada, a stack segue o Git: o webhook (ou o polling da Source) refaz
+o deploy quando o compose muda.
+
+Para um app novo: copie `stacks/element.json`, troque `name`, `environment`, `composeFile` e rode `up`.
+
+> Mudar o nome de uma stack existente é remover e criar de novo (`down` e `up`): o Swarm não renomeia.
 
 ## Diagnóstico
 
