@@ -37,5 +37,9 @@ No server remoto, cadastre `portainer_edge_id` e `portainer_edge_key` no invent�
 
 ## Acesso
 
-O site é público (TLS e login do Portainer): o Caddy da Hetzner não enxerga a VPN, então `vpn_only`
-não se aplica aqui. Para restringir, ponha o painel atrás da Oracle como um túnel `vpn_only`.
+O site é **só VPN**: o `portainer.caddy` importa `vpn_only` e o Caddy derruba qualquer origem fora de
+`vpn_cidr`. Quem decide é o IP de origem que o Caddy enxerga, então o DNS de `portainer.<domain>` precisa
+levar o cliente pela VPN (rota do IP público no NetBird, como na Oracle, ou IP da VPN no registro). Sem
+isso o painel fica inacessível, nunca aberto.
+
+A porta `8000/tcp` (túnel dos Edge Agents) continua publicada: feche-a se não houver Edge Agent.
