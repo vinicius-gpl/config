@@ -1,20 +1,35 @@
 portainer.{$DOMAIN} {
-    import vpn_only
-
-    header {
-        Strict-Transport-Security "max-age=31536000;"
-        X-Content-Type-Options "nosniff"
-        Referrer-Policy "no-referrer"
-        X-Frame-Options "DENY"
+    # Webhooks das stacks (GitHub Actions): só /api/stacks/webhooks/* fica público. A URL carrega o
+    # token da stack; o resto do painel é só VPN.
+    handle /api/stacks/webhooks/* {
+        reverse_proxy https://portainer:9443 {
+            transport http {
+                tls_insecure_skip_verify
+            }
+            header_up Host {host}
+            header_up X-Real-IP {remote}
+            header_up X-Forwarded-For {remote}
+        }
     }
 
-    reverse_proxy https://portainer:9443 {
-        transport http {
-            tls_insecure_skip_verify
+    handle {
+        import vpn_only
+
+        header {
+            Strict-Transport-Security "max-age=31536000;"
+            X-Content-Type-Options "nosniff"
+            Referrer-Policy "no-referrer"
+            X-Frame-Options "DENY"
         }
-        header_up Host {host}
-        header_up X-Real-IP {remote}
-        header_up X-Forwarded-For {remote}
+
+        reverse_proxy https://portainer:9443 {
+            transport http {
+                tls_insecure_skip_verify
+            }
+            header_up Host {host}
+            header_up X-Real-IP {remote}
+            header_up X-Forwarded-For {remote}
+        }
     }
 
     encode zstd gzip
