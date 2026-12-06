@@ -13,10 +13,13 @@ Desinstalar: workflow **Ansible Clean**, alvo `k3s` (servidor ou agente).
 
 ## Acesso (só VPN)
 
-- Os NodePorts só respondem no IP do NetBird da Hetzner (`nodeport-addresses`), nunca no IP público.
-- Argo CD: `http://100.96.151.221:30080`, usuário `admin`. Senha inicial:
-  `sudo k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`
-- `kubectl` no servidor: `sudo k3s kubectl ...`.
+- Os NodePorts só respondem no IP do NetBird da Hetzner (`nodeport-addresses`), nunca no IP público. Mas o NetBird
+  descarta o tráfego da VPN que o host encaminha para um pod (NodePort), então o que precisa ser aberto pela VPN usa
+  a rede do host, como o Argo CD.
+- Argo CD: `http://100.96.151.221:8080` (rede do host; o firewalld não abre a 8080 no IP público), usuário `admin`.
+  Senha inicial:
+  `sudo /usr/local/bin/k3s kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`
+- `kubectl` no servidor: `sudo /usr/local/bin/k3s kubectl ...` (o sudo do Rocky não tem `/usr/local/bin` no PATH).
 
 ## Segredos
 

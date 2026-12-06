@@ -5,6 +5,6 @@
 swarm_enabled: false
 
 # k3s (apps/k3s): o cluster roda aqui com um nó só (control plane, apps e Argo CD).
-# O Argo CD (apps/argocd) fica só na VPN: http://<IP do NetBird deste servidor>:30080.
+# O Argo CD (apps/argocd) fica só na VPN: http://<IP do NetBird deste servidor>:8080.
 k3s_server_enabled: true
 argocd_enabled: true
