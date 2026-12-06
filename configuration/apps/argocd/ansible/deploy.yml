@@ -12,7 +12,7 @@
   tags: [argocd]
 
 - name: "[argocd] Esperar o argocd-server ficar disponível"
-  command: k3s kubectl -n argocd wait --for=condition=Available deployment/argocd-server --timeout=600s
+  command: /usr/local/bin/k3s kubectl -n argocd wait --for=condition=Available deployment/argocd-server --timeout=600s
   register: argocd_wait
   retries: 10
   delay: 30
