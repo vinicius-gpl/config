@@ -3,6 +3,11 @@
 # === PORTAINER AGENT (PARA WORKERS / HETZNER) ===
 # =========================================================================
 
+- name: "[portainer-agent] Definir se o agente roda como serviço do Swarm"
+  set_fact:
+    portainer_agent_swarm: "{{ (swarm_enabled | default(false) | bool) and (portainer_edge_key is defined) and (portainer_edge_key | length > 0) }}"
+  tags: [portainer-agent, portainer_agent]
+
 - name: "[portainer-agent] Criar diretório de deploy do Portainer Agent"
   file:
     path: "{{ portainer_path }}"
@@ -19,11 +24,12 @@
     - portainer_edge_id is not defined or (portainer_edge_id | length == 0)
   tags: [portainer-agent, portainer_agent]
 
+# Servidor com Swarm + Edge: o agente roda como serviço global (compose.agent.swarm.yml.j2).
 - name: "[portainer-agent] Gerar docker-compose do Portainer Agent"
   template:
-    src: "{{ apps_dir }}/portainer/compose.agent.yml.j2"
+    src: "{{ apps_dir }}/portainer/{{ 'compose.agent.swarm.yml.j2' if portainer_agent_swarm else 'compose.agent.yml.j2' }}"
     dest: "{{ portainer_path }}/docker-compose.yml"
-    mode: '0644'
+    mode: '0600'
   tags: [portainer-agent, portainer_agent]
 
 - name: "[portainer-agent] Limpar container de modo alternativo (e nome legado) para evitar conflito"
@@ -53,8 +59,22 @@
   failed_when: false
   tags: [portainer-agent, portainer_agent]
 
+- name: "[portainer-agent] Remover o container avulso (o agente passa a ser serviço do Swarm)"
+  command: docker rm -f portainer-edge-agent
+  failed_when: false
+  when: portainer_agent_swarm
+  tags: [portainer-agent, portainer_agent]
+
+- name: "[portainer-agent] Subir o Portainer Agent como serviço global do Swarm"
+  command: docker stack deploy --detach=true -c docker-compose.yml portainer
+  args:
+    chdir: "{{ portainer_path }}"
+  when: portainer_agent_swarm
+  tags: [portainer-agent, portainer_agent]
+
 - name: "[portainer-agent] Subir container do Portainer Agent"
   command: docker compose up -d --force-recreate
   args:
     chdir: "{{ portainer_path }}"
+  when: not portainer_agent_swarm
   tags: [portainer-agent, portainer_agent]
