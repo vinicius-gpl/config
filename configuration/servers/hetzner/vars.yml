@@ -13,3 +13,9 @@ postgres_enabled: true
 # Portainer: o servidor roda na Oracle (portainer.vinicius-gpl.com); aqui roda só o Edge Agent
 # (serviço global do Swarm), que conecta de dentro para fora. O `all` também sobe o agente.
 portainer_agent_enabled: true
+
+# Sites estáticos do Caddy da Hetzner (caminhos relativos a configuration/apps): a stack acerola-reader
+# do Portainer (docs e relay), pela rede proxy. O Element Call publica o próprio site pela etapa element-call.
+caddy_sites:
+  - acerola-reader/config/docs.caddy        # docs.reader.<domain>
+  - acerola-reader/config/relay.caddy       # relay.reader.<domain> e relay.<domain>
