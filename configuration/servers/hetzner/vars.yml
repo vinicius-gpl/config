@@ -1,8 +1,10 @@
 # Non-secret variables for the hetzner server (loaded by the deploy workflow and,
 # locally, with `-e @configuration/servers/hetzner/vars.yml`).
 
-# Single-node Swarm: Komodo runs the app stacks here (apps/swarm).
-swarm_enabled: true
+# Sem Swarm: o Portainer cria stacks Compose aqui (clone, build e up), o que o Swarm não faz (docker stack
+# deploy ignora o build:). O agente do Portainer sobe como container comum. Para sair do Swarm num servidor
+# que já está nele: workflow Ansible Clean, etapa swarm.
+swarm_enabled: false
 
 # Komodo agent name in the panel (the `swarm`/`server` of the stacks).
 komodo_server_name: hetzner
@@ -13,3 +15,9 @@ postgres_enabled: true
 # Portainer: o servidor roda na Oracle (portainer.vinicius-gpl.com); aqui roda só o Edge Agent
 # (serviço global do Swarm), que conecta de dentro para fora. O `all` também sobe o agente.
 portainer_agent_enabled: true
+
+# Sites estáticos do Caddy da Hetzner (caminhos relativos a configuration/apps): a stack acerola-reader
+# do Portainer (docs e relay), pela rede proxy. O Element Call publica o próprio site pela etapa element-call.
+caddy_sites:
+  - acerola-reader/config/docs.caddy        # docs.reader.<domain>
+  - acerola-reader/config/relay.caddy       # relay.reader.<domain> e relay.<domain>
