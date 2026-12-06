@@ -1,5 +1,5 @@
 general.import = [
-  "C:/Users/User/AppData/Roaming/alacritty/catppuccin-mocha.toml",
+  "~/AppData/Roaming/alacritty/catppuccin-mocha.toml",
 ]
 
 [terminal.shell]
