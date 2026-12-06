@@ -66,10 +66,20 @@
   tags: [portainer-agent, portainer_agent]
 
 - name: "[portainer-agent] Subir o Portainer Agent como serviço global do Swarm"
-  command: docker stack deploy --detach=true -c docker-compose.yml portainer
+  command: docker stack deploy --detach=true --prune -c docker-compose.yml portainer
   args:
     chdir: "{{ portainer_path }}"
   when: portainer_agent_swarm
+  tags: [portainer-agent, portainer_agent]
+
+# Nomes antigos (snake_case) da primeira versão do stack: rede e volume ficam órfãos.
+- name: "[portainer-agent] Remover rede e volume antigos do stack (snake_case)"
+  shell: |
+    docker network rm portainer_agent_network || true
+    docker volume rm portainer_portainer_agent_data || true
+  when: portainer_agent_swarm
+  changed_when: false
+  failed_when: false
   tags: [portainer-agent, portainer_agent]
 
 - name: "[portainer-agent] Subir container do Portainer Agent"
