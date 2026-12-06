@@ -31,7 +31,7 @@ configuration/
 │
 ├── ansible/             # 🤖 Automação agnóstica de distro
 │   ├── deploy.yml       # Playbook unificado multi-servidor / multi-app
-│   └── hosts.ini        # Inventário ativo gerado
+│   └── hosts.yml        # Inventário ativo gerado
 │
 └── desktop/             # 💻 Ambientes Desktop e Workstations
     ├── ansible/         # Provisionamento Ansible local (Arch Linux / Hyprland)
@@ -75,13 +75,13 @@ do deploy (configuração não secreta do servidor, versionada no repositório).
 ### Autenticação no GitHub (Environments)
 Você pode cadastrar as credenciais em **Settings > Environments** criando um ambiente para cada servidor (`hetzner` e `oracle`):
 - `SSH_PRIVATE_KEY`
-- `ANSIBLE_HOSTS_INI` (veja modelos em [`configuration/servers/HOSTS_FORMATS.md`](configuration/servers/HOSTS_FORMATS.md))
+- `ANSIBLE_INVENTORY` (veja modelos em [`configuration/servers/HOSTS_FORMATS.md`](configuration/servers/HOSTS_FORMATS.md))
 - `SSH_PASSPHRASE` (opcional)
 - `ANSIBLE_BECOME_PASSWORD` (opcional)
 
-*(Se não usar Environments, o workflow também aceita secrets com prefixo do servidor, ex: `HETZNER_ANSIBLE_HOSTS_INI` ou `ORACLE_ANSIBLE_HOSTS_INI`).*
+*(Se não usar Environments, o workflow também aceita secrets com prefixo do servidor, ex: `HETZNER_ANSIBLE_INVENTORY` ou `ORACLE_ANSIBLE_INVENTORY`).*
 
-Consulte o [**Guia de Formatos de Inventário (`HOSTS_FORMATS.md`)**](configuration/servers/HOSTS_FORMATS.md) para todos os modelos prontos de `hosts.ini`.
+Consulte o [**Guia de Formatos de Inventário (`HOSTS_FORMATS.md`)**](configuration/servers/HOSTS_FORMATS.md) para todos os modelos prontos de `hosts.yml`.
 
 ---
 
@@ -91,11 +91,11 @@ Para rodar qualquer deploy diretamente da sua máquina:
 
 ```bash
 # Exemplo 1: Subir tudo no servidor hetzner
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/deploy.yml
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml
 
 # Exemplo 2: Subir apenas o WireGuard e o Caddy no servidor hetzner
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/deploy.yml --tags "wireguard,caddy"
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml --tags "wireguard,caddy"
 
 # Exemplo 3: Subir Coolify e Supabase no servidor oracle
-ansible-playbook -i configuration/servers/oracle/inventory.ini configuration/ansible/deploy.yml --tags "coolify,supabase"
+ansible-playbook -i configuration/servers/oracle/inventory.yml configuration/ansible/deploy.yml --tags "coolify,supabase"
 ```

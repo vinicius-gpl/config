@@ -143,7 +143,7 @@ Deploy e limpeza pelas Actions (**Ansible Deploy** / **Ansible Clean**, servidor
 carrega `servers/oracle/vars.yml` automaticamente. Localmente:
 
 ```bash
-ansible-playbook -i configuration/servers/oracle/hosts.ini configuration/ansible/deploy.yml \
+ansible-playbook -i configuration/servers/oracle/hosts.yml configuration/ansible/deploy.yml \
   -e @configuration/servers/oracle/vars.yml --tags caddy
 ```
 

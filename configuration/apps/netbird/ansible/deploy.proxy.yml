@@ -5,7 +5,7 @@
 
 - name: "[netbird-proxy] Validar se as variáveis obrigatórias foram informadas"
   fail:
-    msg: "Você informou 'netbird_proxy_token', mas 'netbird_proxy_domain' ou 'netbird_proxy_address' estão faltando no inventário! Adicione essas variáveis no hosts.ini."
+    msg: "Você informou 'netbird_proxy_token', mas 'netbird_proxy_domain' ou 'netbird_proxy_address' estão faltando no inventário! Adicione essas variáveis no hosts.yml."
   when:
     - netbird_proxy_token is defined
     - netbird_proxy_token | length > 0
