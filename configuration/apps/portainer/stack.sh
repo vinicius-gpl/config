@@ -2,6 +2,12 @@
 # Cria, mostra ou remove uma stack do Portainer a partir do registro stacks/<stack>.json.
 # O nome da stack mora no Git (o Swarm monta <stack>_<serviço>), nada é digitado na tela.
 #
+# Registro (stacks/<stack>.json): name, environment, reference, composeFile, webhook, env, e:
+#   "type": "swarm" (padrão) ou "compose". Stack de Swarm ignora o build: do compose; a stack
+#            "compose" constrói a partir do Dockerfile a cada deploy (o Portainer faz build e up).
+#   "source": nome da Source do Portainer (guarda a URL, o usuário e o token do Git). Sem ela,
+#            usa "repository" (URL pública).
+#
 #   PORTAINER_TOKEN=<token> ./stack.sh up   element       cria a stack (não faz nada se já existe)
 #   PORTAINER_TOKEN=<token> ./stack.sh down element --yes remove a stack
 #   ./stack.sh show element                               mostra o registro, sem falar com o Portainer
@@ -27,7 +33,7 @@ file="$dir/stacks/$stack.json"
 
 if [ "$cmd" = "show" ]; then
   cat "$file"
-  echo "Nome no Swarm: <name>_<serviço do compose>"
+  echo "Stack swarm: nome no Swarm <name>_<serviço>. Stack compose: containers <name>-<serviço>-1."
   exit 0
 fi
 
@@ -52,7 +58,15 @@ case "$cmd" in
       exit 0
     fi
 
-    swarm_id="$(api "$url/api/endpoints/$endpoint_id/docker/swarm" | jq -r '.ID')"
+    type="$(field type)"; type="${type:-swarm}"
+    source_name="$(field source)"
+    source_id=""
+    if [ -n "$source_name" ]; then
+      source_id="$(api "$url/api/gitops/sources" | jq -r --arg n "$source_name" '(if type == "array" then . else (.items // .sources // []) end)[] | select(.name == $n) | .id' | head -1)"
+      [ -n "$source_id" ] || { echo "Source não encontrada no Portainer: $source_name" >&2; exit 1; }
+    fi
+    swarm_id=""
+    [ "$type" = "swarm" ] && swarm_id="$(api "$url/api/endpoints/$endpoint_id/docker/swarm" | jq -r '.ID')"
 
     env_pairs='[]'
     for variable in $(jq -r '.env[]?' "$file"); do
@@ -67,17 +81,19 @@ case "$cmd" in
     fi
 
     body="$(jq -n \
-      --arg name "$name" --arg swarm "$swarm_id" \
+      --arg name "$name" --arg swarm "$swarm_id" --arg sid "$source_id" \
       --arg repo "$(field repository)" --arg ref "$(field reference)" \
       --arg compose "$(field composeFile)" --arg webhook "$webhook" \
       --argjson env "$env_pairs" \
-      '{Name: $name, SwarmID: $swarm, RepositoryURL: $repo, RepositoryReferenceName: $ref,
-        ComposeFile: $compose, Env: $env}
+      '{Name: $name, RepositoryReferenceName: $ref, ComposeFile: $compose, Env: $env}
+       + (if $swarm != "" then {SwarmID: $swarm} else {} end)
+       + (if $sid != "" then {SourceID: ($sid | tonumber)} else {RepositoryURL: $repo} end)
        + (if $webhook != "" then {AutoUpdate: {Webhook: $webhook}} else {} end)')"
 
+    route="swarm"; [ "$type" = "compose" ] && route="standalone"
     api --request POST --header "Content-Type: application/json" --data "$body" \
-      "$url/api/stacks/create/swarm/repository?endpointId=$endpoint_id" >/dev/null
-    echo "Stack $name criada em $environment."
+      "$url/api/stacks/create/$route/repository?endpointId=$endpoint_id" >/dev/null
+    echo "Stack $name ($type) criada em $environment."
     [ -z "$webhook" ] || echo "Webhook: $url/api/stacks/webhooks/$webhook"
     ;;
 

@@ -51,6 +51,17 @@ o deploy quando o compose muda.
 
 Para um app novo: copie `stacks/element.json`, troque `name`, `environment`, `composeFile` e rode `up`.
 
+**Stack Compose com build (repo privado, 100% Git).** Stack de Swarm ignora o `build:` do compose. Para o
+Portainer clonar com usuário e token, construir pelo Dockerfile e subir, a stack tem de ser do tipo
+**compose**, e a tela de um environment Swarm só cria Swarm, então ela nasce pela API (este script):
+- Cadastre a **Source** no Portainer (Sources > Add new) com a URL do repo, **Authentication** ligada,
+  usuário e um token fine-grained só de leitura (Contents: Read) naquele repo. O token fica na Source.
+- No registro: `"type": "compose"` e `"source": "<nome da Source>"` (ver `stacks/acerola-reader.json`).
+- O compose do app usa `build: { context: ..., dockerfile: ... }`, relativo à pasta do compose.
+- A cada redeploy (webhook ou polling) o Portainer roda build e depois up.
+
+Ainda não testado neste servidor: a criação de stack compose num nó que é manager de Swarm.
+
 > Mudar o nome de uma stack existente é remover e criar de novo (`down` e `up`): o Swarm não renomeia.
 
 ## Diagnóstico

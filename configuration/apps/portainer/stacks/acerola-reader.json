@@ -1,0 +1,10 @@
+{
+  "name": "acerola-reader",
+  "type": "compose",
+  "environment": "hetzner",
+  "source": "acerola-reader",
+  "reference": "refs/heads/develop",
+  "composeFile": "deploy/compose.yml",
+  "webhook": true,
+  "env": ["R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY"]
+}
