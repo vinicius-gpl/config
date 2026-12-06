@@ -1,0 +1,9 @@
+{
+  "name": "element",
+  "environment": "hetzner",
+  "repository": "https://github.com/vinicius-gpl/config",
+  "reference": "refs/heads/main",
+  "composeFile": "configuration/apps/element-web/compose.yml",
+  "webhook": true,
+  "env": []
+}
