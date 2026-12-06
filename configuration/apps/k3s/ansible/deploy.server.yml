@@ -1,0 +1,82 @@
+# =========================================================================
+# === K3S SERVER (CONTROL PLANE) ===
+# =========================================================================
+# Um cluster só: o servidor (control plane) roda aqui e os agentes entram pela VPN do NetBird (wt0).
+# O nó leva o taint de control-plane: só o que tolera (Argo CD, CoreDNS) roda aqui; os apps vão para os agentes.
+
+- name: "[k3s] Exigir o token do cluster"
+  assert:
+    that: k3s_token | default('') | length > 0
+    fail_msg: "Defina k3s_token (secret K3S_TOKEN do repositório)."
+  tags: [k3s]
+
+- name: "[k3s] Ler o IP do NetBird (wt0)"
+  set_fact:
+    k3s_node_ip: "{{ ansible_facts['wt0']['ipv4']['address'] }}"
+  tags: [k3s]
+
+- name: "[k3s] Liberar a VPN e as redes do cluster no firewalld"
+  shell: |
+    firewall-cmd --permanent --zone=trusted --add-interface=wt0
+    firewall-cmd --permanent --zone=trusted --add-source=10.42.0.0/16
+    firewall-cmd --permanent --zone=trusted --add-source=10.43.0.0/16
+    firewall-cmd --reload
+  changed_when: false
+  tags: [k3s]
+
+- name: "[k3s] Criar /etc/rancher/k3s"
+  file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: '0755'
+  tags: [k3s]
+
+- name: "[k3s] Gravar a configuração do servidor"
+  copy:
+    dest: /etc/rancher/k3s/config.yaml
+    mode: '0600'
+    content: |
+      token: "{{ k3s_token }}"
+      node-ip: "{{ k3s_node_ip }}"
+      advertise-address: "{{ k3s_node_ip }}"
+      flannel-iface: wt0
+      tls-san:
+        - "{{ k3s_node_ip }}"
+      node-taint:
+        - "node-role.kubernetes.io/control-plane=true:NoSchedule"
+      node-label:
+        - "vinicius-gpl.com/role=management"
+      # Proxy e load balancer ficam para depois (o Caddy do host já usa 80/443); metrics-server economiza RAM.
+      disable:
+        - traefik
+        - servicelb
+        - metrics-server
+      selinux: true
+      write-kubeconfig-mode: "0600"
+  register: k3s_server_config
+  tags: [k3s]
+
+- name: "[k3s] Instalar o k3s server ({{ k3s_version }})"
+  shell: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" INSTALL_K3S_EXEC=server sh -
+  args:
+    creates: /usr/local/bin/k3s
+  tags: [k3s]
+
+- name: "[k3s] Reiniciar o k3s se a configuração mudou"
+  systemd:
+    name: k3s
+    state: restarted
+  when: k3s_server_config.changed
+  tags: [k3s]
+
+- name: "[k3s] Garantir o k3s ativo"
+  systemd:
+    name: k3s
+    state: started
+    enabled: yes
+  tags: [k3s]
+
+- name: "[k3s] Esperar o nó ficar Ready"
+  command: k3s kubectl wait --for=condition=Ready node --all --timeout=300s
+  changed_when: false
+  tags: [k3s]

@@ -15,3 +15,8 @@ postgres_enabled: true
 # Portainer: o servidor roda na Oracle (portainer.vinicius-gpl.com); aqui roda só o Edge Agent
 # (serviço global do Swarm), que conecta de dentro para fora. O `all` também sobe o agente.
 portainer_agent_enabled: true
+
+# k3s (apps/k3s): este servidor é o agente do cluster, onde os apps rodam. O servidor (control plane)
+# e o Argo CD ficam na Oracle, alcançada pelo IP dela no NetBird.
+k3s_agent_enabled: true
+k3s_server_url: "https://100.96.113.83:6443"

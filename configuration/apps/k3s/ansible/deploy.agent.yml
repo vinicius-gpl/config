@@ -1,0 +1,76 @@
+# =========================================================================
+# === K3S AGENT (NÓ DE TRABALHO) ===
+# =========================================================================
+# Entra no cluster do servidor (k3s_server_url) pela VPN do NetBird (wt0). É aqui que os apps rodam.
+
+- name: "[k3s-agent] Exigir o token e o endereço do servidor"
+  assert:
+    that:
+      - k3s_token | default('') | length > 0
+      - k3s_server_url | default('') | length > 0
+    fail_msg: "Defina k3s_token (secret K3S_TOKEN) e k3s_server_url (servers/<servidor>/vars.yml)."
+  tags: [k3s-agent, k3s_agent]
+
+- name: "[k3s-agent] Ler o IP do NetBird (wt0)"
+  set_fact:
+    k3s_node_ip: "{{ ansible_facts['wt0']['ipv4']['address'] }}"
+  tags: [k3s-agent, k3s_agent]
+
+# O RHEL 10 tirou do kernel base módulos que o k3s usa (docs.k3s.io/installation/requirements).
+- name: "[k3s-agent] Instalar kernel-modules-extra (RHEL 10)"
+  dnf:
+    name: "kernel-modules-extra-{{ ansible_kernel }}"
+    state: present
+  when: ansible_os_family == 'RedHat' and ansible_distribution_major_version | int >= 10
+  tags: [k3s-agent, k3s_agent]
+
+- name: "[k3s-agent] Liberar a VPN e as redes do cluster no firewalld"
+  shell: |
+    firewall-cmd --permanent --zone=trusted --add-interface=wt0
+    firewall-cmd --permanent --zone=trusted --add-source=10.42.0.0/16
+    firewall-cmd --permanent --zone=trusted --add-source=10.43.0.0/16
+    firewall-cmd --reload
+  changed_when: false
+  tags: [k3s-agent, k3s_agent]
+
+- name: "[k3s-agent] Criar /etc/rancher/k3s"
+  file:
+    path: /etc/rancher/k3s
+    state: directory
+    mode: '0755'
+  tags: [k3s-agent, k3s_agent]
+
+- name: "[k3s-agent] Gravar a configuração do agente"
+  copy:
+    dest: /etc/rancher/k3s/config.yaml
+    mode: '0600'
+    content: |
+      server: "{{ k3s_server_url }}"
+      token: "{{ k3s_token }}"
+      node-ip: "{{ k3s_node_ip }}"
+      flannel-iface: wt0
+      node-label:
+        - "vinicius-gpl.com/role=workload"
+      selinux: true
+  register: k3s_agent_config
+  tags: [k3s-agent, k3s_agent]
+
+- name: "[k3s-agent] Instalar o k3s agent ({{ k3s_version }})"
+  shell: curl -sfL https://get.k3s.io | INSTALL_K3S_VERSION="{{ k3s_version }}" INSTALL_K3S_EXEC=agent sh -
+  args:
+    creates: /usr/local/bin/k3s
+  tags: [k3s-agent, k3s_agent]
+
+- name: "[k3s-agent] Reiniciar o agente se a configuração mudou"
+  systemd:
+    name: k3s-agent
+    state: restarted
+  when: k3s_agent_config.changed
+  tags: [k3s-agent, k3s_agent]
+
+- name: "[k3s-agent] Garantir o agente ativo"
+  systemd:
+    name: k3s-agent
+    state: started
+    enabled: yes
+  tags: [k3s-agent, k3s_agent]

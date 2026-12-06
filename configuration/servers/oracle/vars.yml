@@ -14,6 +14,7 @@ caddy_sites:
   - netbird/config/netbird.caddy            # netbird.<domain>   público
   - komodo/config/komodo.caddy              # komodo.<domain>    só VPN (/listener/* público)
   - portainer/config/portainer.caddy        # portainer.<domain> só VPN
+  - argocd/config/argocd.caddy              # argocd.<domain>    só VPN
 
 # Hosts que rodam em outro peer: TLS termina aqui e segue pelo túnel.
 # Públicos por padrão; `vpn_only: true` restringe todos os hosts do túnel à VPN.
@@ -37,3 +38,8 @@ swarm_enabled: true
 
 # Portainer BE (apps/portainer): painel dos servidores, em portainer.<domain>. O `all` também sobe o painel.
 portainer_enabled: true
+
+# k3s (apps/k3s): o servidor do cluster (control plane) roda aqui, junto do Argo CD (apps/argocd).
+# Os apps rodam nos agentes (hetzner), que entram pela VPN do NetBird.
+k3s_server_enabled: true
+argocd_enabled: true

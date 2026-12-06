@@ -40,6 +40,9 @@ on:
           - postgres
           - komodo
           - komodo-periphery
+          - k3s
+          - k3s-agent
+          - argocd
       dry_run:
         description: 'Modo simulação (--check)?'
         required: false
@@ -172,6 +175,7 @@ jobs:
           ANSIBLE_SSH_ARGS: "-o ServerAliveInterval=15 -o ServerAliveCountMax=20 -o TCPKeepAlive=yes -o ControlMaster=auto -o ControlPersist=60s"
           TARGET_SERVER: ${{ github.event.inputs.server }}
           ENV_BECOME_PASS: ${{ secrets.ANSIBLE_BECOME_PASSWORD || secrets.BECOME_PASSWORD }}
+          K3S_TOKEN: ${{ secrets.K3S_TOKEN }}
           HETZNER_BECOME_PASS: ${{ secrets.HETZNER_ANSIBLE_BECOME_PASSWORD || secrets.FEDORA_ANSIBLE_BECOME_PASSWORD }}
           ORACLE_BECOME_PASS: ${{ secrets.ORACLE_ANSIBLE_BECOME_PASSWORD || secrets.ROCKY_ANSIBLE_BECOME_PASSWORD }}
         run: |
@@ -205,7 +209,14 @@ jobs:
             BECOME_PASS="$BECOME_PASS" python3 -c 'import json, os; json.dump({"ansible_become_password": os.environ["BECOME_PASS"]}, open("/tmp/become.json", "w"))'
             EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/become.json"
           fi
-          trap 'rm -f /tmp/become.json' EXIT
+
+          # Token do cluster k3s (apps/k3s), igual no servidor e nos agentes.
+          if [ -n "$K3S_TOKEN" ]; then
+            umask 077
+            python3 -c 'import json, os; json.dump({"k3s_token": os.environ["K3S_TOKEN"]}, open("/tmp/k3s.json", "w"))'
+            EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/k3s.json"
+          fi
+          trap 'rm -f /tmp/become.json /tmp/k3s.json' EXIT
 
           ansible-playbook \
             -i configuration/ansible/hosts.ini \
