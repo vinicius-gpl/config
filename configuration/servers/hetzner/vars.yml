@@ -14,4 +14,4 @@ postgres_enabled: true
 # em portainer.<domain>. O `all` também sobe o painel e o Caddy publica o site.
 portainer_enabled: true
 caddy_sites:
-  - portainer/config/portainer.caddy        # portainer.<domain>   público (login do Portainer)
+  - portainer/config/portainer.caddy        # portainer.<domain>   só VPN
