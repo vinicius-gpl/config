@@ -6,3 +6,6 @@
 *.bin filter=lfs diff=lfs merge=lfs -text
 *.com filter=lfs diff=lfs merge=lfs -text
 *.exe filter=lfs diff=lfs merge=lfs -text
+
+# Scripts de shell ficam com LF mesmo no Windows (CRLF quebra o bash).
+*.sh text eol=lf
