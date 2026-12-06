@@ -1,0 +1,24 @@
+# Element Web como stack do Swarm para o Portainer (GitOps). Mesma imagem e config.json
+# do Deployment do Komodo (apps/element), numa stack própria que não publica porta nem
+# entra no Caddy: o nome na rede edge é element-web-gitops.
+services:
+  element-web:
+    image: vectorim/element-web:v1.12.32
+    volumes:
+      - /opt/element-web/config/config.json:/app/config.json:ro
+    networks:
+      edge:
+        aliases:
+          - element-web-gitops
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+      resources:
+        limits:
+          memory: 64M
+
+networks:
+  edge:
+    external: true
+    name: edge
