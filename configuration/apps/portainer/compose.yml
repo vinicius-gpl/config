@@ -6,7 +6,7 @@ services:
   portainer:
     container_name: portainer
     hostname: portainer
-    image: portainer/portainer-ce:lts
+    image: portainer/portainer-ee:lts
     restart: always
     ports:
       - "8000:8000"

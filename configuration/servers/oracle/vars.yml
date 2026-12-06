@@ -13,6 +13,7 @@ vpn_routed_public_ip: "168.138.133.78"
 caddy_sites:
   - netbird/config/netbird.caddy            # netbird.<domain>   público
   - komodo/config/komodo.caddy              # komodo.<domain>    só VPN (/listener/* público)
+  - portainer/config/portainer.caddy        # portainer.<domain> só VPN
 
 # Hosts que rodam em outro peer: TLS termina aqui e segue pelo túnel.
 # Públicos por padrão; `vpn_only: true` restringe todos os hosts do túnel à VPN.
@@ -33,3 +34,6 @@ komodo_server_name: oracle
 
 # Single-node Swarm: Komodo runs the app stacks here (apps/swarm).
 swarm_enabled: true
+
+# Portainer BE (apps/portainer): painel dos servidores, em portainer.<domain>. O `all` também sobe o painel.
+portainer_enabled: true

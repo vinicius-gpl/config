@@ -1,45 +1,39 @@
-# 🚢 Portainer CE — painel dos containers e do Swarm
+# Portainer BE — painel dos containers e do Swarm
 
-Portainer Community Edition na **Hetzner**, em `https://portainer.<domain>` (`portainer.acerola.app`).
-Gerencia o Docker e o Swarm do próprio servidor pelo socket local e, se precisar, outros servers como
-*environments* extras via Edge Agent. Cada stack aponta para o seu repo Git (branch e caminho do compose)
-e redeploya por webhook ou polling.
+Portainer Business Edition na **Oracle**, em `https://portainer.vinicius-gpl.com`, **só pela VPN**
+(`import vpn_only` no `portainer.caddy`). Gerencia o Docker/Swarm da Oracle pelo socket local e a
+**Hetzner** por um Edge Agent. A licença é por nó (Swarm de um nó = 1; Oracle e Hetzner somam 2).
 
 ```text
-internet ──443──▶ Caddy (Hetzner) ──▶ portainer:9443 (rede proxy)
-                                      └── 8000/tcp: túnel dos Edge Agents (outros servers)
+Oracle:   Caddy ──443──▶ portainer:9443 (rede proxy, só VPN)      8000/tcp: túnel dos Edge Agents
+Hetzner:  portainer_agent (serviço global do Swarm) ──▶ portainer.vinicius-gpl.com (443 e 8000, pela VPN)
 ```
+
+> O volume `portainer-data` guarda o banco no formato **BE**. A imagem do servidor tem de ser
+> `portainer/portainer-ee`: o CE recusa o banco e entra em loop de reinício (502 no Caddy).
+> Voltar ao CE exige o procedimento oficial de downgrade, nunca só trocar a imagem.
 
 ## Deploy
 
-1. DNS: registro `A` de `portainer.acerola.app` apontando para `178.105.95.169`.
-2. GitHub Action **Ansible Deploy**: `server` = `hetzner`, `step` = `portainer` (ou `all`).
-   O step sobe o container `portainer/portainer-ce:lts`, publica `config/portainer.caddy` e recarrega o Caddy.
-3. Abra `https://portainer.acerola.app` logo após o deploy e crie o admin (o Portainer fecha o
-   primeiro acesso depois de alguns minutos sem usuário).
-4. O environment **local** (o Docker/Swarm da Hetzner) já aparece sozinho.
+1. Ansible Deploy: `server` = `oracle`, `step` = `portainer` (sobe o `portainer-ee:lts`, publica o site no Caddy e abre a 8000).
+2. Hetzner: cadastre `portainer_edge_id` e `portainer_edge_key` **na mesma linha do host** da secret
+   `ANSIBLE_HOSTS_INI` do Environment `hetzner` e rode `server` = `hetzner`, `step` = `portainer-agent`.
+   O playbook sobe o agente como serviço global do Swarm (stack `portainer`, serviço `agent`).
+
+## Environment da Hetzner
+
+**Environments** → **Add environment** → **Docker Swarm** → **Edge Agent Standard**, nome `hetzner`.
+O painel gera o `EDGE_ID` e a `EDGE_KEY`. Os campos de API e túnel já vêm com
+`https://portainer.vinicius-gpl.com` e `portainer.vinicius-gpl.com:8000`.
 
 ## Stack com GitOps
 
-**Stacks** → **Add stack** → **Repository**: URL do repo, branch, caminho do compose.
-Ligue **GitOps updates** e escolha **Webhook** (copie a URL para o GitHub) ou **Polling**.
-O mesmo nome de stack pode existir em environments diferentes, sem prefixo `prod_`/`homo_`.
+**Sources** → **Create source** com a URL do repo (repo público não pede credencial). Em
+**Stacks** → **Add stack** → **Repository**: source, `refs/heads/main`, caminho do compose, webhook ligado.
+Nome da stack curto, sem repetir o do serviço (o Swarm monta `<stack>_<serviço>`): stack `element` + serviço `web` = `element_web`.
 
-## Outro server como environment (opcional)
+## Diagnóstico
 
-**Environments** → **Add environment** → **Edge Agent Docker**. Em **Settings** → **Edge Compute**:
-
-- **Portainer API Server URL:** `https://portainer.acerola.app`
-- **Portainer tunnel address:** `portainer.acerola.app:8000`
-
-No server remoto, cadastre `portainer_edge_id` e `portainer_edge_key` no inventário e rode o step
-`portainer-agent`. A porta `8000/tcp` precisa estar aberta na Hetzner (o step `portainer` já libera no firewalld).
-
-## Acesso
-
-O site é **só VPN**: o `portainer.caddy` importa `vpn_only` e o Caddy derruba qualquer origem fora de
-`vpn_cidr`. Quem decide é o IP de origem que o Caddy enxerga, então o DNS de `portainer.<domain>` precisa
-levar o cliente pela VPN (rota do IP público no NetBird, como na Oracle, ou IP da VPN no registro). Sem
-isso o painel fica inacessível, nunca aberto.
-
-A porta `8000/tcp` (túnel dos Edge Agents) continua publicada: feche-a se não houver Edge Agent.
+- **502 no Caddy e container em `restarting`:** `docker logs --tail 3 portainer`. "database is set for Portainer Business Edition" = imagem CE com banco BE.
+- **Environment `hetzner` Down:** `docker service logs --tail 20 portainer_agent` na Hetzner. A `EDGE_KEY` aponta o endereço do servidor: se decodificar (`base64 -d`) para outro host, é a chave errada.
+- **Agente em loop com `lookup tasks.`:** o agente rodando como container comum num nó Swarm; tem de ser serviço (já é, pelo playbook).
