@@ -17,23 +17,28 @@
 pip install ansible
 
 # Verificar conexão com o servidor
-ansible -i ansible/hosts.ini relay_servers -m ping
+ansible -i ansible/hosts.yml relay_servers -m ping
 ```
 
 ---
 
 ## Configurar Inventário
 
-Edite o arquivo `inventory.ini` (ou cadastre no GitHub Secrets como `HETZNER_ANSIBLE_HOSTS_INI` / `ANSIBLE_HOSTS_INI` no Environment `hetzner`):
+Edite o arquivo `inventory.yml` (ou cadastre no GitHub Secrets como `ANSIBLE_INVENTORY` no Environment `hetzner`):
 
-```ini
-[servers]
-178.105.95.169 ansible_user=root ansible_ssh_forward_agent=true \
-  domain=acerola.app \
-  email=contact@acerola.app \
-  beszel_key="ssh-ed25519 CHAVE_PUBLICA_DO_HUB_ORACLE" \
-  netbird_setup_key="SETUP_KEY_GERADA_NO_NETBIRD_ORACLE" \
-  netbird_mgmt_url=https://netbird.SEU_DOMINIO_ORACLE.com
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        178.105.95.169:
+          ansible_user: root
+          ansible_ssh_forward_agent: true
+          domain: acerola.app
+          email: contact@acerola.app
+          beszel_key: "ssh-ed25519 CHAVE_PUBLICA_DO_HUB_ORACLE"
+          netbird_setup_key: SETUP_KEY_GERADA_NO_NETBIRD_ORACLE
+          netbird_mgmt_url: https://netbird.SEU_DOMINIO_ORACLE.com
 ```
 
 ---
@@ -41,7 +46,7 @@ Edite o arquivo `inventory.ini` (ou cadastre no GitHub Secrets como `HETZNER_ANS
 ## Executar o Playbook
 
 ```bash
-ansible-playbook -i configuration/servers/hetzner/inventory.ini configuration/ansible/deploy.yml
+ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml
 ```
 
 O playbook provisiona automaticamente:

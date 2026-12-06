@@ -138,15 +138,15 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ansible
 
-      - name: Configurar inventário (hosts.ini)
+      - name: Configurar inventário (hosts.yml)
         env:
           TARGET_SERVER: ${{ github.event.inputs.server }}
-          ENV_HOSTS_INI: ${{ secrets.ANSIBLE_HOSTS_INI || secrets.HOSTS_INI }}
+          ENV_INVENTORY: ${{ secrets.ANSIBLE_INVENTORY || secrets.ANSIBLE_HOSTS_INI || secrets.HOSTS_INI }}
           HETZNER_HOSTS: ${{ secrets.HETZNER_ANSIBLE_HOSTS_INI || secrets.FEDORA_ANSIBLE_HOSTS_INI }}
           ORACLE_HOSTS: ${{ secrets.ORACLE_ANSIBLE_HOSTS_INI || secrets.ROCKY_ANSIBLE_HOSTS_INI }}
         run: |
           mkdir -p configuration/ansible
-          HOSTS_CONTENT="$ENV_HOSTS_INI"
+          HOSTS_CONTENT="$ENV_INVENTORY"
 
           if [ -z "$HOSTS_CONTENT" ]; then
             case "$TARGET_SERVER" in
@@ -155,20 +155,28 @@ jobs:
             esac
           fi
 
+          # O inventário é YAML (configuration/servers/<servidor>/inventory.yml). Secret antiga em INI
+          # (começa com [grupo]) é convertida pelo ini2yml.py, para as duas formas funcionarem.
           if [ -n "$HOSTS_CONTENT" ]; then
-            printf '%s\n' "$HOSTS_CONTENT" > configuration/ansible/hosts.ini
-          elif [ -f "configuration/servers/${TARGET_SERVER}/hosts.ini" ]; then
-            echo "Usando hosts.ini local do servidor ${TARGET_SERVER}..."
-            cp "configuration/servers/${TARGET_SERVER}/hosts.ini" configuration/ansible/hosts.ini
-          elif [ -f "configuration/servers/${TARGET_SERVER}/inventory.ini" ]; then
-            echo "Usando inventory.ini local do servidor ${TARGET_SERVER}..."
-            cp "configuration/servers/${TARGET_SERVER}/inventory.ini" configuration/ansible/hosts.ini
+            if printf '%s\n' "$HOSTS_CONTENT" | grep -v '^[[:space:]]*[#;]' | grep -m1 -q '^[[:space:]]*\['; then
+              printf '%s\n' "$HOSTS_CONTENT" > /tmp/hosts.ini
+              python3 configuration/servers/ini2yml.py /tmp/hosts.ini configuration/ansible/hosts.yml
+              rm -f /tmp/hosts.ini
+            else
+              printf '%s\n' "$HOSTS_CONTENT" > configuration/ansible/hosts.yml
+            fi
+          elif [ -f "configuration/servers/${TARGET_SERVER}/hosts.yml" ]; then
+            echo "Usando hosts.yml local do servidor ${TARGET_SERVER}..."
+            cp "configuration/servers/${TARGET_SERVER}/hosts.yml" configuration/ansible/hosts.yml
+          elif [ -f "configuration/servers/${TARGET_SERVER}/inventory.yml" ]; then
+            echo "Usando inventory.yml local do servidor ${TARGET_SERVER}..."
+            cp "configuration/servers/${TARGET_SERVER}/inventory.yml" configuration/ansible/hosts.yml
           else
             echo "::error::Nenhum inventário encontrado para o servidor '${TARGET_SERVER}'!"
             exit 1
           fi
 
-          chmod 600 configuration/ansible/hosts.ini
+          chmod 600 configuration/ansible/hosts.yml
 
       - name: Executar Playbook de Limpeza (clean.yml)
         env:
@@ -203,7 +211,7 @@ jobs:
           trap 'rm -f /tmp/become.json' EXIT
 
           ansible-playbook \
-            -i configuration/ansible/hosts.ini \
+            -i configuration/ansible/hosts.yml \
             configuration/ansible/clean.yml \
             --tags "${{ github.event.inputs.target }}" \
             $CHECK_ARG $EXTRA_VARS

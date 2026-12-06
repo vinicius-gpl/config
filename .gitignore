@@ -19,6 +19,9 @@
 /configuration/servers/hetzner/hosts.ini
 /configuration/servers/oracle/hosts.ini
 /configuration/servers/homo/hosts.ini
+/configuration/servers/hetzner/hosts.yml
+/configuration/servers/oracle/hosts.yml
+/configuration/servers/homo/hosts.yml
 
 # Local cache of the Cloudflare CLI (cf)
 .cloudflare/

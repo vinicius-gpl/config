@@ -17,7 +17,7 @@
 
 - name: "[portainer-agent] Validar se portainer_edge_id foi informado quando edge_key está ativa"
   fail:
-    msg: "Você informou 'portainer_edge_key', mas 'portainer_edge_id' está faltando no inventário! Copie o EDGE_ID gerado no Portainer e adicione 'portainer_edge_id=\"SEU_EDGE_ID\"' no hosts.ini ou Secret."
+    msg: "Você informou 'portainer_edge_key', mas 'portainer_edge_id' está faltando no inventário! Copie o EDGE_ID gerado no Portainer e adicione 'portainer_edge_id: SEU_EDGE_ID' no hosts.yml ou Secret."
   when:
     - portainer_edge_key is defined
     - portainer_edge_key | length > 0

@@ -33,7 +33,7 @@ pluto   → wss://komodo.vinicius-gpl.com pela VPN (docker compose desta pasta)
 As versões ficam no `vars:` do `deploy.yml` (`komodo_version`, `komodo_mongo_version`), assim como
 `komodo_core_address` (padrão `wss://komodo.vinicius-gpl.com`; a Oracle sobrescreve no `vars.yml`).
 
-## Variáveis do `hosts.ini`
+## Variáveis do `hosts.yml`
 
 | Variável | Onde | Para quê |
 |---|---|---|
@@ -55,14 +55,14 @@ na Cloudflare, só DNS, com o IP da Oracle.
 **1. Painel**: Actions → **Ansible Deploy** → servidor `oracle`, etapa `komodo`. Ou localmente:
 
 ```bash
-ansible-playbook -i configuration/servers/oracle/hosts.ini configuration/ansible/deploy.yml \
+ansible-playbook -i configuration/servers/oracle/hosts.yml configuration/ansible/deploy.yml \
   -e @configuration/servers/oracle/vars.yml --tags komodo
 ```
 
 Conferir (na VPN): `https://komodo.vinicius-gpl.com`, login `admin`.
 
 **2. Onboarding key (manual)**: no painel, **Settings → Onboarding**, crie uma chave reutilizável e
-coloque em `komodo_onboarding_key` no `hosts.ini` (secret `ANSIBLE_HOSTS_INI`) de cada servidor.
+coloque em `komodo_onboarding_key` no `hosts.yml` (secret `ANSIBLE_INVENTORY`) de cada servidor.
 
 **3. Agentes**: etapa `komodo-periphery` em `oracle` e `hetzner`. No PLUTO:
 

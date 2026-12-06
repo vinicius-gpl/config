@@ -7,7 +7,7 @@
 - name: "[komodo] Conferir senha do admin"
   assert:
     that: komodo_admin_password | default('') | length > 0
-    fail_msg: "Preencha komodo_admin_password no hosts.ini do servidor do Komodo Core"
+    fail_msg: "Preencha komodo_admin_password no hosts.yml do servidor do Komodo Core"
   tags: [komodo]
 
 - name: "[komodo] Criar diretórios"
@@ -28,7 +28,7 @@
   tags: [komodo]
 
 # Pinned in a fact because secrets.env.j2 uses the same password twice (Core and Mongo).
-- name: "[komodo] Definir senha do banco (hosts.ini ou sorteada)"
+- name: "[komodo] Definir senha do banco (hosts.yml ou sorteada)"
   set_fact:
     komodo_db_password: "{{ komodo_db_password | default(lookup('password', '/dev/null chars=ascii_letters,digits length=32'), true) }}"
   no_log: true

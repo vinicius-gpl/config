@@ -42,13 +42,19 @@ o NetBird não gerencia nenhuma zona de `vinicius-gpl.com`. Quem decide o acesso
 
 ## Inventário
 
-Cadastre a secret `ANSIBLE_HOSTS_INI` no Environment `oracle` (modelo em [`inventory.ini`](inventory.ini)):
+Cadastre a secret `ANSIBLE_INVENTORY` no Environment `oracle` (modelo em [`inventory.yml`](inventory.yml)):
 
-```ini
-[servers]
-IP_DO_SERVIDOR_ORACLE ansible_user=rocky ansible_become=true ansible_ssh_forward_agent=true \
-  domain=seusite.com \
-  email=seu_email@dominio.com
+```yaml
+all:
+  children:
+    servers:
+      hosts:
+        IP_DO_SERVIDOR_ORACLE:
+          ansible_user: rocky
+          ansible_become: true
+          ansible_ssh_forward_agent: true
+          domain: seusite.com
+          email: seu_email@dominio.com
 ```
 
 ## Deploy e limpeza via GitHub Actions
@@ -60,6 +66,6 @@ IP_DO_SERVIDOR_ORACLE ansible_user=rocky ansible_become=true ansible_ssh_forward
 Localmente:
 
 ```bash
-ansible-playbook -i configuration/servers/oracle/hosts.ini configuration/ansible/deploy.yml \
+ansible-playbook -i configuration/servers/oracle/hosts.yml configuration/ansible/deploy.yml \
   -e @configuration/servers/oracle/vars.yml --tags caddy
 ```
