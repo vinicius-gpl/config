@@ -35,6 +35,7 @@ Todos resolvem para `168.138.133.78`.
 | Nome | Serviço | Roda em | Acesso | Definido em |
 |---|---|---|---|---|
 | `netbird.vinicius-gpl.com` | NetBird (painel, API, signal, relay) | Oracle | público | `apps/netbird/config/netbird.caddy` |
+| `portainer.vinicius-gpl.com` | Portainer BE | Oracle | só VPN | `apps/portainer/config/portainer.caddy` |
 | `monitor.vinicius-gpl.com` | Beszel Hub | Oracle | só VPN | `apps/beszel/config/beszel.caddy` |
 | `cockpit.vinicius-gpl.com` | Cockpit | Oracle | só VPN | `apps/cockpit/cockpit.caddy` |
 | `sure.host.vinicius-gpl.com` | Sure | PLUTO | público | Oracle: `caddy_tunnels` em `servers/oracle/vars.yml`; PLUTO: `apps/caddy/config/conf.d/sure.caddy` |
@@ -129,6 +130,7 @@ configuração estiver inválida, o deploy falha e o container em execução nã
 |---|---|---|
 | `80`, `443` | Caddy | sim |
 | `3478/udp` | NetBird (STUN/relay) | sim |
+| `8000` | Portainer Edge Tunnel | sim |
 | `8090` | Beszel Hub (direto) | não |
 | `9090` | Cockpit (direto) | não |
 

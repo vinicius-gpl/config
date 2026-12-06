@@ -10,8 +10,6 @@ komodo_server_name: hetzner
 # Postgres of the apps (apps/postgres): the `all` step also prepares it.
 postgres_enabled: true
 
-# Portainer CE (apps/portainer): painel dos containers e do Swarm deste servidor,
-# em portainer.<domain>. O `all` também sobe o painel e o Caddy publica o site.
-portainer_enabled: true
-caddy_sites:
-  - portainer/config/portainer.caddy        # portainer.<domain>   só VPN
+# Portainer: o servidor roda na Oracle (portainer.vinicius-gpl.com); aqui roda só o Edge Agent
+# (serviço global do Swarm), que conecta de dentro para fora. O `all` também sobe o agente.
+portainer_agent_enabled: true
