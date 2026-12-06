@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+---
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: argocd
+  namespace: kube-system
+spec:
+  repo: https://argoproj.github.io/argo-helm
+  chart: argo-cd
+  version: "{{ argocd_chart_version }}"
+  targetNamespace: argocd
+  valuesContent: |-
+    global:
+      domain: argocd.{{ domain }}
+      # Fica no nó de gerenciamento, que tem o taint de control-plane.
+      nodeSelector:
+        vinicius-gpl.com/role: management
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+    configs:
+      params:
+        # O TLS termina no Caddy do host (só VPN).
+        server.insecure: true
+    # Enxuto para caber no nó de gerenciamento: sem SSO (Dex) e sem notificações.
+    dex:
+      enabled: false
+    notifications:
+      enabled: false
+    server:
+      service:
+        type: NodePort
+        nodePortHttp: {{ argocd_node_port }}

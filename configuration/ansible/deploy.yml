@@ -36,6 +36,12 @@
     caddy_sites: []
     caddy_tunnels: []
     vpn_cidr: "100.64.0.0/10"
+    # k3s + Argo CD (apps/k3s, apps/argocd). O token vem da secret K3S_TOKEN (workflow de deploy).
+    k3s_version: "v1.37.3+k3s1"
+    k3s_token: ""
+    k3s_server_url: ""
+    argocd_chart_version: "10.20.4"
+    argocd_node_port: 30080
 
   tasks:
     # -------------------------------------------------------------------------
@@ -139,6 +145,23 @@
       include_tasks: "{{ apps_dir }}/postgres/ansible/deploy.yml"
       when: (postgres_enabled | default(false) | bool) or ('postgres' in ansible_run_tags)
       tags: [postgres]
+
+    # Um cluster só: o servidor (control plane + Argo CD) onde k3s_server_enabled=true (oracle),
+    # o agente (onde os apps rodam) onde k3s_agent_enabled=true (hetzner), pela VPN do NetBird.
+    - name: "[k3s] Deploy k3s Server (control plane)"
+      include_tasks: "{{ apps_dir }}/k3s/ansible/deploy.server.yml"
+      when: (k3s_server_enabled | default(false) | bool) or ('k3s' in ansible_run_tags)
+      tags: [k3s]
+
+    - name: "[k3s-agent] Deploy k3s Agent (nó dos apps)"
+      include_tasks: "{{ apps_dir }}/k3s/ansible/deploy.agent.yml"
+      when: (k3s_agent_enabled | default(false) | bool) or ('k3s-agent' in ansible_run_tags) or ('k3s_agent' in ansible_run_tags)
+      tags: [k3s-agent, k3s_agent]
+
+    - name: "[argocd] Deploy Argo CD"
+      include_tasks: "{{ apps_dir }}/argocd/ansible/deploy.yml"
+      when: (argocd_enabled | default(false) | bool) or ('argocd' in ansible_run_tags)
+      tags: [argocd]
 
     - name: "[komodo] Deploy Komodo Core (painel)"
       include_tasks: "{{ apps_dir }}/komodo/ansible/deploy.core.yml"
