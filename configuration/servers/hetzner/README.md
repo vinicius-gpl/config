@@ -49,7 +49,7 @@ O playbook provisiona automaticamente:
 - **Docker** + plugins e repositório oficial
 - **Firewalld** com portas `80/tcp`, `443/tcp`, `443/udp`, `7824/udp`
 - **Rede Docker** `proxy` compartilhada entre os containers
-- **Portainer CE** em `portainer.<domain>` ([detalhes](../../apps/portainer/README.md))
+- **Portainer Agent** (porta 9001) para gerenciamento centralizado via Oracle
 - **Beszel Agent** para envio de métricas ao Beszel Hub (Oracle)
 - **NetBird Client** conectado à malha Zero Trust do Oracle
 - **Caddy** como proxy reverso com TLS automático
