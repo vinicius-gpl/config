@@ -3,7 +3,7 @@ services:
   portainer-edge-agent:
     container_name: portainer-edge-agent
     hostname: portainer-edge-agent
-    image: portainer/agent:2.45.2
+    image: portainer/agent:2.45.4
     restart: always
     environment:
       - "EDGE=1"
@@ -23,7 +23,7 @@ volumes:
   portainer-agent:
     container_name: portainer-agent
     hostname: portainer-agent
-    image: portainer/agent:2.45.2
+    image: portainer/agent:2.45.4
     restart: always
     ports:
       - "9001:9001"
