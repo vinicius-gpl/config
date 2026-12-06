@@ -41,7 +41,6 @@
     k3s_token: ""
     k3s_server_url: ""
     argocd_chart_version: "10.20.4"
-    argocd_node_port: 30080
 
   tasks:
     # -------------------------------------------------------------------------
