@@ -1,0 +1,24 @@
+# relay.acerola.app continua como alias enquanto os clientes lançados ainda o usam por padrão
+# (Android AppPreferences, lib/p2p relay_mode.rs); remover quando uma release trouxer relay.reader.acerola.app.
+relay.reader.{$DOMAIN}, relay.{$DOMAIN} {
+    header {
+        Strict-Transport-Security "max-age=31536000;"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        X-Frame-Options "DENY"
+    }
+
+    # Serviço relay da stack acerola-reader do Portainer, pela rede edge.
+    reverse_proxy acerola-reader_relay:80 {
+        header_up Host {host}
+        header_up X-Real-IP {remote}
+        header_up X-Forwarded-For {remote}
+    }
+
+    encode zstd gzip
+
+    log {
+        output file /data/relay-access.log
+        format json
+    }
+}
