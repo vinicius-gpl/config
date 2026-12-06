@@ -1,81 +1,41 @@
-# 🚢 Portainer Business Edition — Servidor Central & Edge Agents
+# 🚢 Portainer CE — painel dos containers e do Swarm
 
-Este diretório contém a infraestrutura e templates para o gerenciamento centralizado de containers Docker via **Portainer Business Edition**, com suporte a nós remotos (**Edge Agents**).
-
----
-
-## 🏛️ Arquitetura de Rede
+Portainer Community Edition na **Hetzner**, em `https://portainer.<domain>` (`portainer.acerola.app`).
+Gerencia o Docker e o Swarm do próprio servidor pelo socket local e, se precisar, outros servers como
+*environments* extras via Edge Agent. Cada stack aponta para o seu repo Git (branch e caminho do compose)
+e redeploya por webhook ou polling.
 
 ```text
-┌──────────────────────────────────────┐             ┌──────────────────────────────────┐
-│        ORACLE CLOUD (CENTRAL)        │             │         HETZNER (WORKER)         │
-│                                      │             │                                  │
-│  Caddy (Reverse Proxy)               │             │  Portainer Edge Agent            │
-│  └── 443 -> portainer:9443 (HTTPS)   │  ◄─ HTTPS ──┼─── Heartbeat / Poll API          │
-│                                      │             │    (container.vinicius-gpl.com)  │
-│  Portainer Server (EE 2.45.2)        │             │                                  │
-│  └── Porta 8000 (TCP Edge Tunnel)    │  ◄── TCP ───┼─── Reverse Management Tunnel     │
-│                                      │             │    (Porta 8000)                  │
-└──────────────────────────────────────┘             └──────────────────────────────────┘
+internet ──443──▶ Caddy (Hetzner) ──▶ portainer:9443 (rede proxy)
+                                      └── 8000/tcp: túnel dos Edge Agents (outros servers)
 ```
 
-* **Servidor Central (Oracle):** Roda o container `portainer/portainer-ee:lts` com persistência no volume `portainer-data` e proxy reverso no Caddy em `https://container.vinicius-gpl.com`.
-* **Nós Remotos (Hetzner e outros workers):** Rodam o container `portainer-edge-agent` (`portainer/agent:2.45.2`), conectando-se de dentro para fora (outbound) na Oracle via túnel reverso.
+## Deploy
 
----
+1. DNS: registro `A` de `portainer.acerola.app` apontando para `178.105.95.169`.
+2. GitHub Action **Ansible Deploy**: `server` = `hetzner`, `step` = `portainer` (ou `all`).
+   O step sobe o container `portainer/portainer-ce:lts`, publica `config/portainer.caddy` e recarrega o Caddy.
+3. Abra `https://portainer.acerola.app` logo após o deploy e crie o admin (o Portainer fecha o
+   primeiro acesso depois de alguns minutos sem usuário).
+4. O environment **local** (o Docker/Swarm da Hetzner) já aparece sozinho.
 
-## 🔌 Portas e Regras de Firewall
+## Stack com GitOps
 
-| Porta | Protocolo | Onde é aberta? | Função |
-| :---: | :---: | :--- | :--- |
-| **`443`** | TCP | Oracle (Caddy) | Interface Web do Portainer e chamadas de API/Heartbeat do Agent. |
-| **`8000`** | TCP | Oracle (Firewalld + OCI) | **Túnel Reverso do Edge Agent** (sessões interativas de console, logs e gestão). |
-| **`9443`** | TCP | Interno Oracle | Porta HTTPS interna do container Portainer (proxied pelo Caddy). |
-| **`9001`** | TCP | Workers | Porta do agente tradicional (não utilizada no modo Edge). |
+**Stacks** → **Add stack** → **Repository**: URL do repo, branch, caminho do compose.
+Ligue **GitOps updates** e escolha **Webhook** (copie a URL para o GitHub) ou **Polling**.
+O mesmo nome de stack pode existir em environments diferentes, sem prefixo `prod_`/`homo_`.
 
-> [!IMPORTANT]
-> A porta **8000 (TCP)** precisa obrigatoriamente estar liberada na **Security List da VCN da Oracle Cloud** (Ingress Rule: CIDR `0.0.0.0/0`, Protocolo TCP, Porta 8000), além do firewalld do host.
+## Outro server como environment (opcional)
 
----
+**Environments** → **Add environment** → **Edge Agent Docker**. Em **Settings** → **Edge Compute**:
 
-## 🚀 Como Fazer o Deploy
+- **Portainer API Server URL:** `https://portainer.acerola.app`
+- **Portainer tunnel address:** `portainer.acerola.app:8000`
 
-### 1. Servidor Central (Oracle)
-1. Rode o GitHub Action **Ansible Deploy**:
-   - `server`: `oracle`
-   - `step`: `portainer`
-2. No primeiro acesso (`https://container.vinicius-gpl.com`), crie o usuário admin e insira a licença.
-3. **Passo Crucial:** No menu da esquerda, vá em **Settings** > **Edge Compute**:
-   - **Portainer API Server URL:** `https://container.vinicius-gpl.com`
-   - **Portainer tunnel address:** `container.vinicius-gpl.com:8000`
-   - Salve as configurações.
+No server remoto, cadastre `portainer_edge_id` e `portainer_edge_key` no inventário e rode o step
+`portainer-agent`. A porta `8000/tcp` precisa estar aberta na Hetzner (o step `portainer` já libera no firewalld).
 
----
+## Acesso
 
-### 2. Conectar um Servidor Remoto (Hetzner / Workers)
-1. No Portainer Central, vá em **Environments** > **Add environment** > **Edge Agent Docker**.
-2. Dê um nome ao ambiente (ex: `Hetzner`).
-3. O Portainer exibirá o comando com o `EDGE_ID` e a `EDGE_KEY`.
-4. Cadastre as duas variáveis no seu `inventory.ini` ou na Secret `HETZNER_ANSIBLE_HOSTS_INI`:
-   ```ini
-   [servers]
-   178.105.95.169 ansible_user=root ansible_ssh_forward_agent=true \
-     domain=acerola.app \
-     portainer_edge_id="SEU_EDGE_ID" \
-     portainer_edge_key="SUA_EDGE_KEY"
-   ```
-5. Rode a Action **Ansible Deploy**:
-   - `server`: `hetzner`
-   - `step`: `portainer-agent`
-6. O status no painel mudará para **Heartbeat (verde)** e a gestão dos containers estará disponível.
-
----
-
-## 🔧 Troubleshooting
-
-### "There was an issue connecting to edge agent via tunnel"
-* **Causa:** O *Heartbeat* (porta 443) funcionou, mas o túnel SSH/TCP (porta 8000) não conseguiu conectar na Oracle.
-* **Solução:**
-  1. Verifique se a porta **8000/tcp** está liberada nas Ingress Rules da Oracle Cloud (OCI).
-  2. Verifique se o **Portainer tunnel address** em *Settings > Edge Compute* está configurado como `container.vinicius-gpl.com:8000` (e não `localhost:8000`).
-  3. Se alterou o tunnel address depois de gerar a chave, exclua o ambiente no Portainer, recrie-o para obter a nova chave e atualize a secret do GitHub.
+O site é público (TLS e login do Portainer): o Caddy da Hetzner não enxerga a VPN, então `vpn_only`
+não se aplica aqui. Para restringir, ponha o painel atrás da Oracle como um túnel `vpn_only`.
