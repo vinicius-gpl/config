@@ -2,7 +2,7 @@
 # === ARGO CD ===
 # =========================================================================
 # Instalado pelo helm-controller do próprio k3s: o manifesto em server/manifests é aplicado sozinho
-# e reaplicado quando muda. Roda no nó de gerenciamento (onde está o servidor k3s).
+# e reaplicado quando muda. Roda no servidor k3s; a interface fica em http://<IP do NetBird>:<argocd_node_port>.
 
 - name: "[argocd] Gravar o manifesto do Argo CD (HelmChart do k3s)"
   template:

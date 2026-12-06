@@ -39,6 +39,7 @@ on:
           - komodo
           - komodo-periphery
           - swarm
+          - k3s
           - prune
       remove_volumes:
         description: 'Apagar volumes de dados persistentes?'
