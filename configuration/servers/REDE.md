@@ -35,6 +35,7 @@ Todos resolvem para `168.138.133.78`.
 | Nome | Serviço | Roda em | Acesso | Definido em |
 |---|---|---|---|---|
 | `netbird.vinicius-gpl.com` | NetBird (painel, API, signal, relay) | Oracle | público | `apps/netbird/config/netbird.caddy` |
+| `container.vinicius-gpl.com` | Portainer | Oracle | só VPN | `apps/portainer/config/portainer.caddy` |
 | `monitor.vinicius-gpl.com` | Beszel Hub | Oracle | só VPN | `apps/beszel/config/beszel.caddy` |
 | `cockpit.vinicius-gpl.com` | Cockpit | Oracle | só VPN | `apps/cockpit/cockpit.caddy` |
 | `sure.host.vinicius-gpl.com` | Sure | PLUTO | público | Oracle: `caddy_tunnels` em `servers/oracle/vars.yml`; PLUTO: `apps/caddy/config/conf.d/sure.caddy` |
@@ -88,7 +89,7 @@ A rota é criada à mão no painel e **não é gerenciada pelo Ansible**. Para r
 `https://netbird.vinicius-gpl.com/network-routes` → **Add Route** → preencher os campos acima.
 
 Efeitos da rota em todo peer da VPN: SSH e HTTPS para a Oracle passam pelo túnel, e o agente Edge do
-Komodo Periphery na Hetzner fala com `komodo.vinicius-gpl.com` pela VPN.
+Portainer na Hetzner fala com `container.vinicius-gpl.com` pela VPN.
 
 ### 3. IP público no loopback da Oracle
 
@@ -129,10 +130,12 @@ configuração estiver inválida, o deploy falha e o container em execução nã
 |---|---|---|
 | `80`, `443` | Caddy | sim |
 | `3478/udp` | NetBird (STUN/relay) | sim |
+| `8000` | Portainer Edge Tunnel | sim |
 | `8090` | Beszel Hub (direto) | não |
 | `9090` | Cockpit (direto) | não |
+| `9443` | Portainer (direto) | não |
 
-As portas `8090` e `9090` estão publicadas no host, mas não respondem de fora: o firewalld da VM as libera, então o
+As portas `8090`, `9090` e `9443` estão publicadas no host, mas não respondem de fora: o firewalld da VM as libera, então o
 bloqueio acontece antes dela (regras de rede da Oracle Cloud; não conferido no console). O acesso a esses serviços é sempre pelo Caddy.
 
 ## Operação
@@ -186,7 +189,7 @@ curl -sI https://container.vinicius-gpl.com
 ip -br addr show lo                   # deve listar 168.138.133.78/32
 systemctl status vpn-public-ip.service
 ls /opt/caddy/conf.d
-docker exec caddy tail -n 5 /data/komodo-access.log   # campo remote_ip = origem vista pelo Caddy
+docker exec caddy tail -n 5 /data/portainer-access.log   # campo remote_ip = origem vista pelo Caddy
 ```
 
 | Sintoma | Causa provável |
@@ -202,4 +205,5 @@ docker exec caddy tail -n 5 /data/komodo-access.log   # campo remote_ip = origem
 
 - A rota `oracle-public-ip` existe só no banco do NetBird; se o servidor NetBird for recriado do zero,
   precisa ser refeita à mão.
+- A porta `8000` (Portainer Edge Tunnel) é pública.
 - O site `vpn.vinicius-gpl.com` (`wireguard.caddy`) não é implantado na Oracle: não há WireGuard lá.
