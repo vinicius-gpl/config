@@ -66,8 +66,8 @@
       include_tasks: "{{ apps_dir }}/caddy/ansible/deploy.yml"
       tags: [caddy]
 
-    # Portainer and Beszel stay in the repo but are off by default (Komodo replaced them):
-    # they only run when called by tag or with <app>_enabled=true.
+    # Portainer (CE) runs where portainer_enabled=true (hetzner); Beszel stays in the repo
+    # but is off by default (Komodo replaced it): runs only by tag or with <app>_enabled=true.
     - name: "[portainer] Deploy Portainer Server"
       include_tasks: "{{ apps_dir }}/portainer/ansible/deploy.yml"
       when: (portainer_enabled | default(false) | bool) or ('portainer' in ansible_run_tags)

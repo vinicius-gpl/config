@@ -40,7 +40,7 @@
   failed_when: false
   tags: [portainer]
 
-- name: "[portainer] Recarregar Caddy para aplicar container.{{ domain | default('') }}"
+- name: "[portainer] Recarregar Caddy para aplicar portainer.{{ domain | default('') }}"
   command: docker exec caddy caddy reload --config /etc/caddy/Caddyfile
   failed_when: false
   tags: [portainer]
