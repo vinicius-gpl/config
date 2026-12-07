@@ -2,13 +2,16 @@
 # === ARGO CD ===
 # =========================================================================
 # Instalado pelo helm-controller do próprio k3s: o manifesto em server/manifests é aplicado sozinho
-# e reaplicado quando muda. Interface em https://argo.<server_domain>, só VPN (Ingress + Policy vpn-only).
+# e reaplicado quando muda. Interface em https://argo.<server_domain>, só VPN (Ingress + Policy vpn-only);
+# só /api/webhook é público.
 # Depende da etapa ingress (NGINX Ingress, cert-manager e ClusterIssuer).
 
-- name: "[argocd] Exigir a senha da conta vinicius"
+- name: "[argocd] Exigir a senha da conta vinicius e o segredo do webhook"
   assert:
-    that: argocd_password | default('') | length > 0
-    fail_msg: "Defina argocd_password (secret ARGOCD_PASSWORD do environment)."
+    that:
+      - argocd_password | default('') | length > 0
+      - argocd_webhook_secret | default('') | length > 0
+    fail_msg: "Defina argocd_password (secret ARGOCD_PASSWORD) e argocd_webhook_secret (secret ARGOCD_WEBHOOK_SECRET) do environment."
   tags: [argocd]
 
 # Salt fixo derivado da senha: o hash só muda quando a senha muda (sem derrubar a sessão a cada deploy).

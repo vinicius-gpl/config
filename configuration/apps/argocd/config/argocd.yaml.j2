@@ -39,16 +39,77 @@ spec:
         # O TLS termina no NGINX Ingress.
         server.insecure: true
       secret:
+        # Segredo do webhook do GitHub (secret ARGOCD_WEBHOOK_SECRET): aviso sem essa assinatura é descartado.
+        githubSecret: "{{ argocd_webhook_secret }}"
         extra:
           accounts.vinicius.password: "{{ argocd_password_hash }}"
+    # O Ingress do chart sai: os Ingress mergeable abaixo separam a interface (só VPN) do webhook (público).
     server:
       ingress:
-        enabled: true
-        ingressClassName: nginx
-        annotations:
-          cert-manager.io/cluster-issuer: letsencrypt
-          nginx.org/policies: vpn-only
-        tls: true
+        enabled: false
+---
+# Ingress mergeable (NGINX da F5): o master só leva o host e o TLS; cada minion leva uma rota e a sua Policy.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    nginx.org/mergeable-ingress-type: master
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - "{{ argocd_host }}"
+      secretName: argocd-server-tls
+  rules:
+    - host: "{{ argocd_host }}"
+---
+# Interface e API: só VPN.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-ui
+  namespace: argocd
+  annotations:
+    nginx.org/mergeable-ingress-type: minion
+    nginx.org/policies: vpn-only
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: "{{ argocd_host }}"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  name: http
+---
+# Webhook do GitHub: público, só esta rota. O GitHub chega pelo DNS público; o Argo confere a assinatura.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd-webhook
+  namespace: argocd
+  annotations:
+    nginx.org/mergeable-ingress-type: minion
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: "{{ argocd_host }}"
+      http:
+        paths:
+          - path: /api/webhook
+            pathType: Exact
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  name: http
 ---
 # App of apps: cada arquivo em configuration/apps/argocd/apps/ (na main) é uma Application do cluster.
 # A CRD Application só existe depois do chart; o k3s reaplica este manifesto até ela existir.
