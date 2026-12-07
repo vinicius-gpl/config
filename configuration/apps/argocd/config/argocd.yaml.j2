@@ -167,6 +167,41 @@ spec:
                 port:
                   name: http
 ---
+# Webhook do GHCR no Image Updater: público, só esta rota. O GitHub avisa quando sai um pacote novo
+# (evento package da org acerola-labs) e o Image Updater confere a assinatura com o mesmo segredo do webhook
+# do Argo. O polling continua de reserva.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: image-updater-webhook
+  namespace: argocd
+  annotations:
+    nginx.org/mergeable-ingress-type: minion
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: "{{ argocd_host }}"
+      http:
+        paths:
+          - path: /webhook
+            pathType: Exact
+            backend:
+              service:
+                name: argocd-image-updater
+                port:
+                  number: 8080
+---
+# Segredo do webhook do GHCR, lido pelo Image Updater (env GHCR_WEBHOOK_SECRET do chart). É o mesmo da
+# secret ARGOCD_WEBHOOK_SECRET: um segredo só para os webhooks do GitHub.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: argocd-image-updater-secret
+  namespace: argocd
+type: Opaque
+stringData:
+  webhook.ghcr-secret: "{{ argocd_webhook_secret }}"
+---
 # App of apps: cada arquivo em configuration/apps/argocd/apps/ (na main) é uma Application do cluster.
 # A CRD Application só existe depois do chart; o k3s reaplica este manifesto até ela existir.
 apiVersion: argoproj.io/v1alpha1

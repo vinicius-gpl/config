@@ -41,9 +41,17 @@ Desinstalar o k3s: workflow **Ansible Clean**, alvo `k3s` (servidor ou agente).
 
 - `https://argo.nostradamus.vinicius-gpl.com` (só VPN), usuário `vinicius`, senha da secret `ARGOCD_PASSWORD`.
   O `admin` padrão fica desligado.
-- Webhook do GitHub: só `/api/webhook` é público (Ingress mergeable: o minion `argocd-ui` leva a Policy `vpn-only`, o
-  `argocd-webhook` não). No repo `config`, webhook de `push` para `https://argo.nostradamus.vinicius-gpl.com/api/webhook`
-  com o segredo da secret `ARGOCD_WEBHOOK_SECRET`: o Argo atualiza na hora do merge, sem esperar o polling (~3 min).
+- Webhooks do GitHub: no host do Argo, só `/api/webhook` e `/webhook` são públicos (Ingress mergeable: o minion
+  `argocd-ui` leva a Policy `vpn-only`, os minions de webhook não). Os dois usam o mesmo segredo, da secret
+  `ARGOCD_WEBHOOK_SECRET`, gravado pelo deploy do Argo:
+
+  | Webhook | Onde no GitHub | Evento | Efeito |
+  |---|---|---|---|
+  | `https://argo.nostradamus.vinicius-gpl.com/api/webhook` | repos `config` e `acerola-gitops` | `push` | o Argo aplica na hora do merge |
+  | `https://argo.nostradamus.vinicius-gpl.com/webhook?type=ghcr.io` | org `acerola-labs` | `package` | o Image Updater vê a imagem nova na hora e faz o commit do `newTag` |
+
+  O polling continua de reserva: ~3 min no Argo e ~2 min no Image Updater. Para trocar o segredo, rode o
+  `configuration/apps/argocd/webhooks.ps1`, que grava a secret, os três webhooks e roda o deploy do Argo.
 - Apps: cada arquivo em `configuration/apps/argocd/apps/` é uma Application, lida pela Application raiz `apps` na `main`.
 - `kubectl` no servidor: `sudo /usr/local/bin/k3s kubectl ...` (o sudo do Rocky não tem `/usr/local/bin` no PATH).
 
