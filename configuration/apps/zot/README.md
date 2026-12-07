@@ -22,7 +22,7 @@ Além de registry com login, o zot é o espelho das imagens do Acerola (extensã
   no GHCR. Todo o resto continua com login.
 - **No k3s:** o containerd puxa `ghcr.io/…` pelo zot (`registries.yaml` do `apps/k3s`, NodePort 30500 no IP
   da VPN, em `configuration/clusters/hetzner/zot`). Se o zot cair, ele vai direto ao GHCR.
-- **No cluster, o htpasswd vem do Vault** (`secret/platform/zot`), pelo External Secrets.
+- **No cluster, o htpasswd vem do Vault** (`secret/platform/zot/htpasswd`), pelo External Secrets.
 
 ## Senha (htpasswd, fora do git)
 
