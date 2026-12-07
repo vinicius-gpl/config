@@ -22,7 +22,7 @@ Só o que precisa existir antes do Argo CD. O resto o Argo aplica a partir do gi
   reserva de memória para o sistema.
 - **ingress:** NGINX Ingress da F5 e cert-manager.
 - **argocd:** o Argo CD e a Application raiz.
-- **caddy:** só até o corte. Com `caddy_enabled: false`, a etapa para o Caddy, e o NGINX assume 80/443.
+- **caddy:** parado (`caddy_enabled: false`). O NGINX Ingress do k3s fica com 80/443.
 
 ## Inventário
 
