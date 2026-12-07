@@ -25,3 +25,6 @@
 
 # Local cache of the Cloudflare CLI (cf)
 .cloudflare/
+
+# htpasswd do zot (gerado no servidor, fora do git)
+/configuration/apps/zot/config/htpasswd
