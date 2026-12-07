@@ -1,0 +1,36 @@
+# Só VPN: a Policy vpn-only libera só a rede do NetBird (vpn_cidr da Hetzner). Em outro cluster, trocar o host
+# e a rede (ou tirar a Policy, se o ingress não for o NGINX Ingress da F5/NGINX Inc).
+apiVersion: k8s.nginx.org/v1
+kind: Policy
+metadata:
+  name: vpn-only
+spec:
+  accessControl:
+    allow:
+      - "100.96.0.0/16"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: headlamp
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.org/policies: vpn-only
+    nginx.org/websocket-services: "headlamp"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - headlamp.nostradamus.vinicius-gpl.com
+      secretName: headlamp-tls
+  rules:
+    - host: headlamp.nostradamus.vinicius-gpl.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: headlamp
+                port:
+                  name: http

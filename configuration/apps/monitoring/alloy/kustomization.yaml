@@ -1,0 +1,12 @@
+# Alloy no cluster: `kubectl apply -k configuration/apps/monitoring/alloy` (namespace monitoring já criado).
+# DaemonSet: um por nó, cada um lê os logs dos pods do próprio nó.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+resources:
+  - k8s/rbac.yaml
+  - k8s/daemonset.yaml
+configMapGenerator:
+  - name: alloy-config
+    files:
+      - config.alloy=config/k8s.alloy
