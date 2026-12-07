@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cert-manager
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nginx-ingress
+---
+# cert-manager: emite os certificados do Let's Encrypt pelo desafio DNS da Cloudflare.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: cert-manager
+  namespace: kube-system
+spec:
+  repo: https://charts.jetstack.io
+  chart: cert-manager
+  version: "{{ cert_manager_chart_version }}"
+  targetNamespace: cert-manager
+  valuesContent: |-
+    crds:
+      enabled: true
+---
+# NGINX Ingress Controller da F5: entrada HTTP/HTTPS do cluster nas portas 80/443 do host, com o IP real
+# do cliente (rede do host), o que a Policy de access control precisa para liberar só a VPN.
+apiVersion: helm.cattle.io/v1
+kind: HelmChart
+metadata:
+  name: nginx-ingress
+  namespace: kube-system
+spec:
+  repo: https://helm.nginx.com/stable
+  chart: nginx-ingress
+  version: "{{ nginx_ingress_chart_version }}"
+  targetNamespace: nginx-ingress
+  valuesContent: |-
+    controller:
+      kind: daemonset
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      ingressClass:
+        name: nginx
+        setAsDefaultIngress: true
+      service:
+        create: false
+---
+# Token da Cloudflare (secret CLOUDFLARE_API_TOKEN): DNS Write nas zonas vinicius-gpl.com e acerola.app.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: cloudflare-api-token
+  namespace: cert-manager
+type: Opaque
+stringData:
+  api-token: "{{ cloudflare_api_token }}"

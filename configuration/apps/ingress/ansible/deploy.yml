@@ -1,0 +1,50 @@
+# =========================================================================
+# === INGRESS (NGINX DA F5 + CERT-MANAGER) ===
+# =========================================================================
+# Entrada HTTP/HTTPS do cluster k3s. Cada app declara o próprio domínio num Ingress (ingressClassName nginx)
+# com a annotation cert-manager.io/cluster-issuer: letsencrypt; o que for só VPN leva a Policy vpn-only.
+
+- name: "[ingress] Exigir o token da Cloudflare"
+  assert:
+    that: cloudflare_api_token | default('') | length > 0
+    fail_msg: "Defina cloudflare_api_token (secret CLOUDFLARE_API_TOKEN do environment)."
+  tags: [ingress]
+
+- name: "[ingress] Gravar os manifestos do NGINX Ingress e do cert-manager (HelmChart do k3s)"
+  template:
+    src: "{{ apps_dir }}/ingress/config/ingress.yaml.j2"
+    dest: /var/lib/rancher/k3s/server/manifests/ingress.yaml
+    mode: '0600'
+  tags: [ingress]
+
+- name: "[ingress] Esperar o cert-manager e o webhook ficarem disponíveis"
+  command: /usr/local/bin/k3s kubectl -n cert-manager wait --for=condition=Available deployment --all --timeout=60s
+  register: cert_manager_wait
+  retries: 20
+  delay: 15
+  until: cert_manager_wait.rc == 0
+  changed_when: false
+  tags: [ingress]
+
+# Fora da pasta de manifestos do k3s: o ClusterIssuer só existe depois dos CRDs do cert-manager.
+- name: "[ingress] Gravar o ClusterIssuer do Let's Encrypt"
+  template:
+    src: "{{ apps_dir }}/ingress/config/cluster-issuer.yaml.j2"
+    dest: /etc/rancher/k3s/cluster-issuer.yaml
+    mode: '0600'
+  tags: [ingress]
+
+- name: "[ingress] Aplicar o ClusterIssuer"
+  command: /usr/local/bin/k3s kubectl apply -f /etc/rancher/k3s/cluster-issuer.yaml
+  register: cluster_issuer_apply
+  changed_when: "'unchanged' not in cluster_issuer_apply.stdout"
+  tags: [ingress]
+
+- name: "[ingress] Esperar o NGINX Ingress ficar pronto"
+  command: /usr/local/bin/k3s kubectl -n nginx-ingress rollout status daemonset --timeout=60s
+  register: nginx_ingress_wait
+  retries: 20
+  delay: 15
+  until: nginx_ingress_wait.rc == 0
+  changed_when: false
+  tags: [ingress]

@@ -42,6 +42,7 @@ on:
           - komodo-periphery
           - k3s
           - k3s-agent
+          - ingress
           - argocd
       dry_run:
         description: 'Modo simulação (--check)?'
@@ -134,7 +135,7 @@ jobs:
       - name: Instalar Ansible
         run: |
           sudo apt-get update
-          sudo apt-get install -y ansible
+          sudo apt-get install -y ansible python3-passlib python3-bcrypt
 
       - name: Configurar inventário (hosts.yml)
         env:
@@ -184,6 +185,8 @@ jobs:
           TARGET_SERVER: ${{ github.event.inputs.server }}
           ENV_BECOME_PASS: ${{ secrets.ANSIBLE_BECOME_PASSWORD || secrets.BECOME_PASSWORD }}
           K3S_TOKEN: ${{ secrets.K3S_TOKEN }}
+          ARGOCD_PASSWORD: ${{ secrets.ARGOCD_PASSWORD }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           HETZNER_BECOME_PASS: ${{ secrets.HETZNER_ANSIBLE_BECOME_PASSWORD || secrets.FEDORA_ANSIBLE_BECOME_PASSWORD }}
           ORACLE_BECOME_PASS: ${{ secrets.ORACLE_ANSIBLE_BECOME_PASSWORD || secrets.ROCKY_ANSIBLE_BECOME_PASSWORD }}
         run: |
@@ -218,12 +221,10 @@ jobs:
             EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/become.json"
           fi
 
-          # Token do cluster k3s (apps/k3s), igual no servidor e nos agentes.
-          if [ -n "$K3S_TOKEN" ]; then
-            umask 077
-            python3 -c 'import json, os; json.dump({"k3s_token": os.environ["K3S_TOKEN"]}, open("/tmp/k3s.json", "w"))'
-            EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/k3s.json"
-          fi
+          # Secrets do cluster: token do k3s (apps/k3s), senha do Argo CD (apps/argocd) e token da Cloudflare (apps/ingress).
+          umask 077
+          python3 -c 'import json, os; json.dump({k: os.environ[e] for k, e in (("k3s_token", "K3S_TOKEN"), ("argocd_password", "ARGOCD_PASSWORD"), ("cloudflare_api_token", "CLOUDFLARE_API_TOKEN")) if os.environ.get(e)}, open("/tmp/k3s.json", "w"))'
+          EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/k3s.json"
           trap 'rm -f /tmp/become.json /tmp/k3s.json' EXIT
 
           ansible-playbook \
