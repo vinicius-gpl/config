@@ -1,18 +1,17 @@
 # Non-secret variables for the hetzner server (codinome nostradamus), loaded by the deploy workflow and,
 # locally, with `-e @configuration/servers/hetzner/vars.yml`.
 
-# Roda o k3s (apps/k3s, ingress, argocd) com a plataforma e os apps do Acerola pelo Argo CD. O Caddy fica
-# até o corte, quando caddy_enabled vira false e o NGINX Ingress assume 80/443.
+# Roda o k3s (apps/k3s, ingress, argocd) com a plataforma e os apps do Acerola pelo Argo CD.
 
 k3s_server_enabled: true
 ingress_enabled: true
 argocd_enabled: true
 
-# Até o corte o Caddy segue com 80/443, e o NGINX Ingress responde em 8080/8443, só pela VPN (o firewalld
-# público não abre essas portas): teste com `curl -H 'Host: <app>' http://100.96.151.221:8080`. No corte:
-# 80/443 aqui e caddy_enabled: false.
-ingress_http_port: 8080
-ingress_https_port: 8443
+# O NGINX Ingress do k3s fica com 80/443. O Caddy daqui não serve nada: a etapa caddy só o mantém parado
+# (não removido). Os painéis só pela VPN (Policy vpn-only) e os apps públicos, tudo sem porta.
+caddy_enabled: false
+ingress_http_port: 80
+ingress_https_port: 443
 
 # Apps de infra da Hetzner em *.nostradamus.vinicius-gpl.com; acerola.app é só para apps do Acerola.
 server_domain: "nostradamus.vinicius-gpl.com"
