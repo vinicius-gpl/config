@@ -1,9 +1,9 @@
 #!/bin/sh
 # Creates one role and one database per app, from the PGAPP_<APP>_PASSWORD variables of the
-# container (Komodo Variables, see apps/postgres/.komodo/komodo.toml): PGAPP_ACEROLA_SYNC_PASSWORD
+# container (they came from the Komodo Variables): PGAPP_ACEROLA_SYNC_PASSWORD
 # gives the role and the database `acerola_sync`, owned by it.
 #
-# Idempotent: an existing role only gets its password set again (so rotating the Komodo Variable
+# Idempotent: an existing role only gets its password set again (so rotating the variable
 # and redeploying is enough), an existing database is left alone. The image's entrypoint runs it
 # on the first boot (/docker-entrypoint-initdb.d); for an app added later, the Ansible step
 # `postgres` runs it on the live container:

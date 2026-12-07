@@ -20,7 +20,7 @@ Este é o documento central; os READMEs de cada servidor e app apontam para cá.
 |---|---|---|---|
 | Oracle (`vivy`) | VPS Rocky Linux 9, borda pública, servidor NetBird | `168.138.133.78` | `100.96.113.83` |
 | PLUTO | Desktop Fedora, serviços locais | atrás de NAT | `100.96.62.172` |
-| Hetzner | Servidor pessoal (Hetzner), Komodo Periphery e Swarm | `178.105.95.169` | `100.96.151.221` |
+| Hetzner | Servidor dos apps (k3s: Argo CD, Vault e os apps do Acerola) | `178.105.95.169` | `100.96.151.221` |
 | ALOHA-OE | Cliente Windows | — | `100.96.5.116` |
 | BEBOP | Cliente Android | — | `100.96.10.180` |
 
@@ -88,8 +88,7 @@ Caddy enxerga o IP público dele. A rota faz esse destino sair pelo túnel:
 A rota é criada à mão no painel e **não é gerenciada pelo Ansible**. Para recriar:
 `https://netbird.vinicius-gpl.com/network-routes` → **Add Route** → preencher os campos acima.
 
-Efeitos da rota em todo peer da VPN: SSH e HTTPS para a Oracle passam pelo túnel, e o agente Edge do
-Komodo Periphery na Hetzner fala com `komodo.vinicius-gpl.com` pela VPN.
+Efeitos da rota em todo peer da VPN: SSH e HTTPS para a Oracle passam pelo túnel.
 
 ### 3. IP público no loopback da Oracle
 
@@ -188,7 +187,7 @@ curl -sI https://container.vinicius-gpl.com
 ip -br addr show lo                   # deve listar 168.138.133.78/32
 systemctl status vpn-public-ip.service
 ls /opt/caddy/conf.d
-docker exec caddy tail -n 5 /data/komodo-access.log   # campo remote_ip = origem vista pelo Caddy
+docker exec caddy tail -n 5 /data/netbird-access.log  # campo remote_ip = origem vista pelo Caddy
 ```
 
 | Sintoma | Causa provável |

@@ -1,6 +1,9 @@
 # Variáveis não-secretas do servidor Oracle (carregadas pelo workflow de deploy
 # e, localmente, com `-e @configuration/servers/oracle/vars.yml`).
 
+# Servidor da VPN (NetBird): só aqui.
+netbird_server_enabled: true
+
 # Rede da VPN (NetBird). Os sites com `import vpn_only` só aceitam origem dentro dela.
 vpn_cidr: "100.96.0.0/16"
 

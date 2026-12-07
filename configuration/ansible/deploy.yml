@@ -21,14 +21,6 @@
     element_domain: "vinicius-gpl.com"
     monitoring_path: "/opt/monitoring"
     postgres_path: "/opt/postgres"
-    komodo_path: "/opt/komodo"
-    komodo_periphery_path: "/opt/komodo-periphery"
-    komodo_version: "2.3.3"
-    komodo_mongo_version: "8.0"
-    # Por onde os agentes chegam no Core (Caddy da Oracle, só VPN). A Oracle usa o container direto (vars.yml).
-    komodo_core_address: "wss://komodo.vinicius-gpl.com"
-    # Swarm overlay network where Caddy reaches the Komodo stacks
-    swarm_edge_network: "edge"
     netbird_proxy_token: ""
     netbird_proxy_domain: ""
     netbird_proxy_address: ""
@@ -45,6 +37,16 @@
     argocd_webhook_secret: ""
     cert_manager_chart_version: "v1.21.3"
     nginx_ingress_chart_version: "2.9.1"
+    # Portas do NGINX Ingress no host. O hetzner usa 8080/8443 até o corte (o Caddy ainda tem 80/443).
+    ingress_http_port: 80
+    ingress_https_port: 443
+    # Pull do ghcr.io pelo zot (NodePort no IP da VPN, apps/zot); se ele não responder, o containerd vai ao GHCR.
+    zot_mirror_node_port: 30500
+    # Memória que os pods não podem usar (sistema, k3s e NetBird), e o ponto em que o kubelet despeja pods
+    # antes de o servidor ficar sem memória.
+    k3s_system_reserved: "memory=300Mi"
+    k3s_kube_reserved: "memory=300Mi"
+    k3s_eviction_hard: "memory.available<200Mi"
     cloudflare_api_token: ""
     element_call_password: ""
     # Senha do admin do Grafana (apps/monitoring/grafana), da secret GRAFANA_ADMIN_PASSWORD.
@@ -59,14 +61,6 @@
       tags: [base, proxy, always]
 
     # -------------------------------------------------------------------------
-    # Swarm: one single-node Swarm per server (swarm_enabled in servers/<name>/vars.yml)
-    # -------------------------------------------------------------------------
-    - name: "[swarm] Docker Swarm e rede edge"
-      include_tasks: "{{ apps_dir }}/swarm/ansible/deploy.yml"
-      when: (swarm_enabled | default(false) | bool) or ('swarm' in ansible_run_tags)
-      tags: [swarm]
-
-    # -------------------------------------------------------------------------
     # Apps e Serviços
     # -------------------------------------------------------------------------
     # Off by default (NetBird replaced it): runs only by tag or with wireguard_enabled=true.
@@ -75,14 +69,23 @@
       when: (wireguard_enabled | default(false) | bool) or ('wireguard' in ansible_run_tags)
       tags: [wireguard]
 
-    # Off where caddy_enabled=false (hetzner: o NGINX Ingress do k3s usa 80/443).
+    # Onde caddy_enabled=false (hetzner, depois do corte: o NGINX Ingress do k3s fica com 80/443), a etapa
+    # para o Caddy em vez de subir. Ele fica parado, não removido, até o corte estar validado.
     - name: "[caddy] Deploy Caddy Reverse Proxy"
       include_tasks: "{{ apps_dir }}/caddy/ansible/deploy.yml"
-      when: (caddy_enabled | default(true) | bool) or ('caddy' in ansible_run_tags)
+      when: caddy_enabled | default(true) | bool
+      tags: [caddy]
+
+    - name: "[caddy] Parar o Caddy (caddy_enabled=false)"
+      command: docker stop caddy
+      register: caddy_stop
+      changed_when: caddy_stop.rc == 0
+      failed_when: false
+      when: not (caddy_enabled | default(true) | bool)
       tags: [caddy]
 
     # Portainer (BE) server runs where portainer_enabled=true (oracle), the agent where portainer_agent_enabled=true (hetzner); Beszel stays in the repo
-    # but is off by default (Komodo replaced it): runs only by tag or with <app>_enabled=true.
+    # but is off by default: runs only by tag or with <app>_enabled=true.
     - name: "[portainer] Deploy Portainer Server"
       include_tasks: "{{ apps_dir }}/portainer/ansible/deploy.yml"
       when: (portainer_enabled | default(false) | bool) or ('portainer' in ansible_run_tags)
@@ -93,12 +96,15 @@
       when: (portainer_agent_enabled | default(false) | bool) or ('portainer-agent' in ansible_run_tags) or ('portainer_agent' in ansible_run_tags)
       tags: [portainer-agent, portainer_agent]
 
+    # Fora do deploy `all` por padrão: só pela tag ou com <app>_enabled=true no vars.yml do servidor.
     - name: "[coolify] Deploy Coolify PaaS"
       include_tasks: "{{ apps_dir }}/coolify/ansible/deploy.yml"
+      when: (coolify_enabled | default(false) | bool) or ('coolify' in ansible_run_tags)
       tags: [coolify]
 
     - name: "[supabase] Deploy Supabase Backend"
       include_tasks: "{{ apps_dir }}/supabase/ansible/deploy.yml"
+      when: (supabase_enabled | default(false) | bool) or ('supabase' in ansible_run_tags)
       tags: [supabase]
 
     - name: "[beszel] Deploy Beszel Agent"
@@ -111,16 +117,21 @@
       when: (beszel_hub_enabled | default(false) | bool) or ('beszel-hub' in ansible_run_tags) or ('beszel_hub' in ansible_run_tags)
       tags: [beszel-hub, beszel_hub]
 
+    # O servidor da VPN só onde netbird_server_enabled=true (oracle). O cliente roda em todo servidor
+    # (o k3s depende do wt0), salvo netbird_client_enabled=false.
     - name: "[netbird] Deploy NetBird Server"
       include_tasks: "{{ apps_dir }}/netbird/ansible/deploy.server.yml"
+      when: (netbird_server_enabled | default(false) | bool) or ('netbird' in ansible_run_tags)
       tags: [netbird]
 
     - name: "[netbird-client] Conectar NetBird Client"
       include_tasks: "{{ apps_dir }}/netbird/ansible/deploy.client.yml"
+      when: (netbird_client_enabled | default(true) | bool) or ('netbird-client' in ansible_run_tags) or ('netbird_client' in ansible_run_tags)
       tags: [netbird-client, netbird_client]
 
     - name: "[netbird-proxy] Deploy NetBird Reverse Proxy"
       include_tasks: "{{ apps_dir }}/netbird/ansible/deploy.proxy.yml"
+      when: (netbird_proxy_enabled | default(false) | bool) or ('netbird-proxy' in ansible_run_tags) or ('netbird_proxy' in ansible_run_tags)
       tags: [netbird-proxy, netbird_proxy]
 
     # Off by default (unused): runs only by tag or with cockpit_enabled=true.
@@ -169,7 +180,8 @@
       when: (monitoring_enabled | default(false) | bool) or (grafana_enabled | default(false) | bool) or (['grafana', 'monitoring'] | intersect(ansible_run_tags) | length > 0)
       tags: [grafana, monitoring]
 
-    # The container is a Komodo Deployment (apps/postgres); this step prepares what it mounts.
+    # O container postgres do hetzner era um Deployment do Komodo e segue de pé, sem dono, até o banco do
+    # sync ir para o cluster (acerola-gitops); esta etapa só prepara o que ele monta.
     - name: "[postgres] Preparar o Postgres dos apps (scripts, backup)"
       include_tasks: "{{ apps_dir }}/postgres/ansible/deploy.yml"
       when: (postgres_enabled | default(false) | bool) or ('postgres' in ansible_run_tags)
@@ -203,15 +215,6 @@
       when: (element_call_enabled | default(false) | bool) or ('element-call' in ansible_run_tags) or ('element_call' in ansible_run_tags)
       tags: [element-call, element_call]
 
-    - name: "[komodo] Deploy Komodo Core (painel)"
-      include_tasks: "{{ apps_dir }}/komodo/ansible/deploy.core.yml"
-      when: (komodo_enabled is defined and komodo_enabled | bool) or ('komodo' in ansible_run_tags)
-      tags: [komodo]
-
-    - name: "[komodo-periphery] Deploy Komodo Periphery (agente)"
-      include_tasks: "{{ apps_dir }}/komodo/ansible/deploy.periphery.yml"
-      when: (komodo_periphery_enabled is defined and komodo_periphery_enabled | bool) or ('komodo-periphery' in ansible_run_tags) or ('komodo_periphery' in ansible_run_tags)
-      tags: [komodo-periphery, komodo_periphery]
 
   handlers:
     - name: Restart cockpit

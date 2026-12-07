@@ -22,7 +22,7 @@ configuration/
 │   ├── coolify/         # PaaS self-hosted (alternativa ao Heroku/Vercel)
 │   ├── supabase/        # Backend self-hosted (Postgres, Kong, Studio, Storage)
 │   ├── beszel/          # Monitoramento de hardware e containers (Hub e Agent)
-│   ├── komodo/          # Painel de deploy (Core na Oracle) e agente Periphery nos servidores
+│   ├── komodo/          # Só a remoção do Komodo dos servidores (Ansible Clean)
 │   ├── postgres/        # Postgres dos apps do hetzner (um banco e um usuário por app)
 │   ├── cockpit/         # Painel administrativo do host
 │   ├── element-call/    # Videoconferência Matrix (MatrixRTC + LiveKit)
@@ -61,7 +61,7 @@ O repositório conta com dois workflows dedicados:
 ### Deploy de Serviços:
 1. Vá na aba **Actions** > **Ansible Deploy** > **Run workflow**.
 2. Selecione o **servidor alvo**: `hetzner` ou `oracle`.
-3. Selecione a **etapa / app**: `all`, `base`, `wireguard`, `netbird`, `netbird-client`, `caddy`, `portainer`, `portainer-agent`, `coolify`, `supabase`, `beszel`, `beszel-hub`, `netbird-proxy`, `cockpit`, `sure`, `element-call`, `element-web`, `monitoring` (grupo: `prometheus`, `loki`, `alloy`, `grafana`, [detalhes](configuration/apps/monitoring/README.md)), `postgres` ([detalhes](configuration/apps/postgres/README.md)), `komodo`, `komodo-periphery` ([detalhes](configuration/apps/komodo/README.md)).
+3. Selecione a **etapa / app**: `all`, `base`, `wireguard`, `netbird`, `netbird-client`, `caddy`, `portainer`, `portainer-agent`, `coolify`, `supabase`, `beszel`, `beszel-hub`, `netbird-proxy`, `cockpit`, `sure`, `element-call`, `element-web`, `monitoring` (grupo: `prometheus`, `loki`, `alloy`, `grafana`, [detalhes](configuration/apps/monitoring/README.md)), `postgres` ([detalhes](configuration/apps/postgres/README.md)).
    Para vários de uma vez, preencha **apps** com os nomes separados por vírgula (ex.: `loki,alloy` ou `monitoring,caddy`); nome que não existe faz o workflow falhar antes de rodar.
 4. Clique em **Run workflow**.
 

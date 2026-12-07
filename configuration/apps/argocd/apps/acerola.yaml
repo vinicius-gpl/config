@@ -1,0 +1,22 @@
+# Raiz dos apps do Acerola: aplica a pasta argocd/ do acerola-labs/acerola-gitops (na main), que tem uma
+# Application por app e o ImageUpdater. Por último: os apps precisam do Vault, do ESO e do zot no ar.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: acerola
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/acerola-labs/acerola-gitops.git
+    targetRevision: main
+    path: argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

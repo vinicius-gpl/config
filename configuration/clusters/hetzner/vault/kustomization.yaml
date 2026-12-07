@@ -1,0 +1,11 @@
+# O que a Application vault (apps/argocd/apps/vault.yaml) aplica junto com o chart da HashiCorp: a UI só pela
+# VPN, o LimitRange e o snapshot diário do Raft para o R2. Passo a passo do init, do unseal e dos segredos:
+# apps/vault/README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: vault
+resources:
+  - ingress.yaml
+  - snapshot.yaml
+  - external-secret.yaml
+  - ../limit-range

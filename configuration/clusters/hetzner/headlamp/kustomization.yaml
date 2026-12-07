@@ -1,0 +1,7 @@
+# O Headlamp do k3s da Hetzner: a base de apps/headlamp (host e rede da VPN já são os daqui) e o LimitRange.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../apps/headlamp
+  - ../limit-range
+namespace: headlamp

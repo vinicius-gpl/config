@@ -1,0 +1,22 @@
+# O zot do k3s da Hetzner: a base de apps/zot e o que é deste cluster.
+# - Service em NodePort 30500: é por ele que o containerd puxa (registries.yaml do apps/k3s). O NodePort só
+#   responde no IP da VPN (nodeport-addresses), então não fica público.
+# - htpasswd do Vault (secret/platform/zot, chave htpasswd), pelo External Secrets.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../apps/zot
+  - external-secret.yaml
+  - ../limit-range
+namespace: zot
+patches:
+  - target:
+      kind: Service
+      name: zot
+    patch: |-
+      - op: add
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30500

@@ -4,48 +4,29 @@ Um Postgres só (`postgres:19-alpine`, a mesma linha do Neon, que oferece 18 e 1
 servidor, cada um com o seu banco e o seu usuário. Substitui o Neon: lá o compute era cobrado por tempo ligado e um app com worker nunca
 deixava o banco dormir; aqui ele custa só a memória do container.
 
+> **De saída.** O container `postgres` do hetzner era um Deployment do Komodo, que saiu do repositório. Ele
+> segue de pé, sem dono, só até o banco do Acerola Sync (o único app que usa) ir para o cluster: o
+> StatefulSet `acerola-sync-postgres` do `acerola-labs/acerola-gitops`, com a migração por `pg_dump`
+> descrita no README de lá. Depois, o Ansible Clean `postgres` remove o container e, com `remove_volumes`,
+> os dados e os backups.
+
 ```text
 hetzner
-  rede edge (overlay do Swarm, a mesma das stacks e do Caddy)
-    ├─ postgres:5432            Komodo Deployment `postgres`, sem porta publicada
+  rede edge (overlay do Swarm)
+    ├─ postgres:5432            container `postgres` (era do Komodo), sem porta publicada
     │    volume postgres-data   dados
     │    /opt/postgres/init     10-apps.sh: cria banco e usuário por app (Ansible)
     │    /opt/postgres/backups  pg_dumpall diário, 14 dias (cron do Ansible)
-    └─ hetzner_acerola-sync_server  → postgres://acerola_sync:…@postgres:5432/acerola_sync
+    └─ acerola-sync             → postgres://acerola_sync:…@postgres:5432/acerola_sync
 ```
 
 ## Arquivos
 
 | Arquivo | Vai para | O quê |
 |---|---|---|
-| `.komodo/komodo.toml` | Komodo (Sync `postgres`) | o Deployment: imagem, rede, volume, variáveis |
 | `config/init-apps.sh` | `/opt/postgres/init/10-apps.sh` | cria `role` + `database` por variável `PGAPP_<APP>_PASSWORD` |
 | `ansible/deploy.yml` | etapa `postgres` | diretórios, script, cron do backup e roda o script no container |
 | `ansible/clean.yml` | clean `postgres` | remove o container; com `remove_volumes`, os dados e os backups |
-
-## Segredos (Komodo → Variables, secretas)
-
-| Variável | Para quê |
-|---|---|
-| `POSTGRES_PASSWORD` | superusuário `postgres` (só administração) |
-| `ACEROLA_SYNC_DB_PASSWORD` | usuário `acerola_sync`; a mesma senha vai na `ACEROLA_SYNC_DATABASE_URL` do acerola-sync |
-
-## Subir pela primeira vez
-
-1. Crie as duas Variables no Komodo.
-2. Actions → **Ansible Deploy** → `hetzner`, etapa `postgres` (prepara `/opt/postgres`).
-3. Komodo → Syncs → `postgres` → **Execute** (o Deployment sobe e o `10-apps.sh` roda no primeiro boot).
-4. Conferir: `docker exec postgres psql -U postgres -Atc "\l acerola_sync"`.
-
-## Acrescentar um app
-
-1. Variable secreta `<APP>_DB_PASSWORD` no Komodo.
-2. Linha `PGAPP_<APP>_PASSWORD=[[<APP>_DB_PASSWORD]]` no `environment` do Deployment (este repo, `main`).
-3. Redeploy do `postgres` no Komodo e etapa `postgres` do Ansible de novo (ela roda o script no
-   container; o entrypoint só roda sozinho no primeiro boot).
-4. No app, `DATABASE_URL=postgres://<app>:<senha>@postgres:5432/<app>` e a stack na rede `edge`.
-
-O nome do app vira minúsculo: `PGAPP_MEU_APP_PASSWORD` → usuário e banco `meu_app`.
 
 ## Backup e restauração
 

@@ -1,7 +1,7 @@
 netbird.{$DOMAIN} {
     encode zstd gzip
 
-    # netbird-server runs on the host network (Komodo Deployment), listening on :8081.
+    # netbird-server runs on the host network (compose.server.yml), listening on :8081.
     # netbird-server:80 (the old bridge container) stays as a fallback only for the move:
     # Caddy uses the first upstream that answers, so the VPN control plane never goes down.
     # Native gRPC routes (Signal and Management)

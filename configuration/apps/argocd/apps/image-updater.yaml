@@ -1,0 +1,44 @@
+# Argo CD Image Updater: olha o GHCR e, quando sai um X.Y.Z novo de um app do Acerola, grava o newTag no
+# acerola-labs/acerola-gitops (o ImageUpdater fica lá, em argocd/image-updater.yaml). A credencial do
+# write-back (Secret git-creds) vem do Vault pela segunda fonte.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: image-updater
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argocd-image-updater
+      targetRevision: 1.5.1
+      helm:
+        releaseName: argocd-image-updater
+        valuesObject:
+          config:
+            registries:
+              # Pacotes públicos: sem credencial.
+              - name: GitHub Container Registry
+                api_url: https://ghcr.io
+                prefix: ghcr.io
+                ping: no
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 128Mi
+    - repoURL: https://github.com/vinicius-gpl/config.git
+      targetRevision: main
+      path: configuration/clusters/hetzner/image-updater
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

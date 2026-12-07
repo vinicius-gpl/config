@@ -12,4 +12,3 @@ all:
           netbird_mgmt_url: https://netbird.vinicius-gpl.com
           portainer_edge_id: SEU_EDGE_ID
           portainer_edge_key: SUA_EDGE_KEY
-          komodo_onboarding_key: ""

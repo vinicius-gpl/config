@@ -56,7 +56,7 @@
     mode: '0600'
   tags: [netbird]
 
-# netbird-server runs on the host network (Komodo Deployment): it can't listen on :80, which is
+# netbird-server runs on the host network (compose.server.yml): it can't listen on :80, which is
 # Caddy's. config.yaml is never overwritten, so only the listen port is fixed in place.
 - name: "[netbird] Ajustar a porta do netbird-server no config.yaml (rede host)"
   replace:
@@ -95,5 +95,33 @@
   failed_when: false
   tags: [netbird]
 
-# netbird-server and netbird-dashboard are Komodo Deployments (.komodo/komodo.toml).
-# Ansible only renders config.yaml (secrets) and opens the STUN port.
+- name: "[netbird] Copiar o docker-compose do servidor"
+  copy:
+    src: "{{ apps_dir }}/netbird/compose.server.yml"
+    dest: "{{ netbird_path }}/docker-compose.yml"
+    mode: '0644'
+  tags: [netbird]
+
+# Os containers que o Komodo criou têm os mesmos nomes: sem o rótulo do compose, saem antes de o compose
+# subir os dele (a VPN cai por alguns segundos e os clientes reconectam sozinhos). Só na primeira vez.
+- name: "[netbird] Ver se os containers ainda são os do Komodo (sem compose)"
+  shell: >-
+    docker ps -a --filter name=^netbird-server$ --filter name=^netbird-dashboard$
+    --format '{{ '{{' }}.Names{{ '}}' }} {{ '{{' }}.Label "com.docker.compose.project"{{ '}}' }}'
+  register: netbird_containers
+  changed_when: false
+  tags: [netbird]
+
+- name: "[netbird] Remover os containers antigos (os dados ficam em {{ netbird_path }})"
+  command: "docker rm -f {{ item.split()[0] }}"
+  loop: "{{ netbird_containers.stdout_lines }}"
+  when: item.split() | length == 1
+  tags: [netbird]
+
+- name: "[netbird] Subir o NetBird pelo compose"
+  command: docker compose up -d --remove-orphans
+  args:
+    chdir: "{{ netbird_path }}"
+  register: netbird_up
+  changed_when: "'Started' in netbird_up.stderr or 'Recreated' in netbird_up.stderr"
+  tags: [netbird]

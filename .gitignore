@@ -12,12 +12,8 @@
 *redhat*
 *.so
 *build/
-/configuration/linux/global/docker/traefik/authelia/users.yml
-/configuration/linux/global/docker/traefik/authelia/db.sqlite3
-/configuration/linux/global/docker/traefik/authelia/notification.txt
-/configuration/linux/global/docker/traefik/authelia
-/configuration/linux/fedora/ansible/hosts.ini
-/configuration/linux/rocky/ansible/hosts.ini
+__pycache__/
+*.pid
 /configuration/servers/hetzner/hosts.ini
 /configuration/servers/oracle/hosts.ini
 /configuration/servers/homo/hosts.ini
