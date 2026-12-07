@@ -1,0 +1,11 @@
+# Grupo de monitoramento no cluster k8s/k3s (namespace monitoring): Grafana + Loki + Alloy.
+# `kubectl apply -k configuration/apps/monitoring` sobe o grupo; cada pasta sobe sozinha
+# (`kubectl apply -k configuration/apps/monitoring/loki`, com o namespace já criado).
+# O Prometheus fica só no Docker por enquanto (não tem pasta k8s).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - grafana
+  - loki
+  - alloy

@@ -1,0 +1,22 @@
+# zot em qualquer servidor com Docker. Mesma config do cluster (config/config.json).
+# O htpasswd fica em config/htpasswd, fora do git (ver README.md).
+networks:
+  proxy:
+    external: true
+
+services:
+  zot:
+    image: ghcr.io/project-zot/zot:${ZOT_VERSION:-v2.1.23}
+    container_name: zot
+    hostname: zot
+    restart: unless-stopped
+    volumes:
+      - ./config/config.json:/etc/zot/config.json:ro
+      - ./config/htpasswd:/etc/zot/htpasswd:ro
+      - zot-data:/var/lib/zot
+    networks:
+      - proxy
+
+volumes:
+  zot-data:
+    name: zot-data

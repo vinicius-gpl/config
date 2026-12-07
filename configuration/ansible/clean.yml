@@ -136,11 +136,31 @@
       tags: [element-web, element_web]
 
     # =========================================================================
-    # === MONITORING (PROMETHEUS + GRAFANA) ===
+    # === MONITORING (cada componente sozinho, ou o grupo pela tag monitoring) ===
     # =========================================================================
-    - name: "[monitoring] Teardown Monitoring"
+    - name: "[grafana] Teardown Grafana"
       include_tasks: "{{ apps_dir }}/monitoring/ansible/clean.yml"
-      tags: [monitoring, grafana, prometheus]
+      vars:
+        monitoring_component: grafana
+      tags: [grafana, monitoring]
+
+    - name: "[alloy] Teardown Alloy"
+      include_tasks: "{{ apps_dir }}/monitoring/ansible/clean.yml"
+      vars:
+        monitoring_component: alloy
+      tags: [alloy, monitoring]
+
+    - name: "[loki] Teardown Loki"
+      include_tasks: "{{ apps_dir }}/monitoring/ansible/clean.yml"
+      vars:
+        monitoring_component: loki
+      tags: [loki, monitoring]
+
+    - name: "[prometheus] Teardown Prometheus + Node Exporter + cAdvisor"
+      include_tasks: "{{ apps_dir }}/monitoring/ansible/clean.yml"
+      vars:
+        monitoring_component: prometheus
+      tags: [prometheus, monitoring]
 
     # =========================================================================
     # === POSTGRES ===

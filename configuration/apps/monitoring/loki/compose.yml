@@ -1,0 +1,24 @@
+# Loki (single binary, dados no disco). Projeto compose próprio: sobe e desce sem mexer no resto da stack.
+# Sem porta publicada: o Alloy e o Grafana chegam em http://loki:3100 pela rede proxy.
+name: loki
+
+networks:
+  proxy:
+    external: true
+
+services:
+  loki:
+    image: grafana/loki:${LOKI_VERSION:-3.6.23}
+    container_name: loki
+    restart: unless-stopped
+    command:
+      - "-config.file=/etc/loki/loki.yaml"
+    volumes:
+      - ./config/loki.yaml:/etc/loki/loki.yaml:ro
+      - loki-data:/loki
+    networks:
+      - proxy
+
+volumes:
+  loki-data:
+    name: loki-data

@@ -1,0 +1,32 @@
+# Alloy: lê os logs de todos os containers pelo socket do Docker e manda para o Loki.
+# Projeto compose próprio: sobe e desce sem mexer no resto da stack.
+# LOKI_URL aponta para outro Loki (Alloy sozinho num servidor); ALLOY_HOST vira a label host dos logs.
+name: alloy
+
+networks:
+  proxy:
+    external: true
+
+services:
+  alloy:
+    image: grafana/alloy:${ALLOY_VERSION:-v1.21.3}
+    container_name: alloy
+    restart: unless-stopped
+    command:
+      - "run"
+      - "--server.http.listen-addr=0.0.0.0:12345"
+      - "--storage.path=/var/lib/alloy/data"
+      - "/etc/alloy/config.alloy"
+    environment:
+      - LOKI_URL=${LOKI_URL:-http://loki:3100/loki/api/v1/push}
+      - ALLOY_HOST=${ALLOY_HOST:-}
+    volumes:
+      - ./config/docker.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy-data:/var/lib/alloy/data
+    networks:
+      - proxy
+
+volumes:
+  alloy-data:
+    name: alloy-data

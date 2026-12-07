@@ -7,6 +7,8 @@
 *.env
 *globalStorage*
 *state*
+# Manifests de StatefulSet do k8s não são estado local.
+!*statefulset*.yaml
 *redhat*
 *.so
 *build/
@@ -25,3 +27,6 @@
 
 # Local cache of the Cloudflare CLI (cf)
 .cloudflare/
+
+# htpasswd do zot (gerado no servidor, fora do git)
+/configuration/apps/zot/config/htpasswd

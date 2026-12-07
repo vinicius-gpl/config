@@ -27,6 +27,8 @@ configuration/
 │   ├── cockpit/         # Painel administrativo do host
 │   ├── element-call/    # Videoconferência Matrix (MatrixRTC + LiveKit)
 │   ├── element-web/     # Chat e mensagens Matrix (Slack/Discord open source)
+│   ├── monitoring/      # Prometheus, Grafana, Loki e Alloy (cada um sozinho ou o grupo; Docker e k8s)
+│   ├── headlamp/        # Interface web do Kubernetes (só cluster)
 │   └── ...              # authelia, netdata, transmission, dns, traefik
 │
 ├── ansible/             # 🤖 Automação agnóstica de distro
@@ -59,7 +61,8 @@ O repositório conta com dois workflows dedicados:
 ### Deploy de Serviços:
 1. Vá na aba **Actions** > **Ansible Deploy** > **Run workflow**.
 2. Selecione o **servidor alvo**: `hetzner` ou `oracle`.
-3. Selecione a **etapa / app**: `all`, `base`, `wireguard`, `netbird`, `netbird-client`, `caddy`, `portainer`, `portainer-agent`, `coolify`, `supabase`, `beszel`, `beszel-hub`, `netbird-proxy`, `cockpit`, `sure`, `element-call`, `element-web`, `monitoring`, `postgres` ([detalhes](configuration/apps/postgres/README.md)), `komodo`, `komodo-periphery` ([detalhes](configuration/apps/komodo/README.md)).
+3. Selecione a **etapa / app**: `all`, `base`, `wireguard`, `netbird`, `netbird-client`, `caddy`, `portainer`, `portainer-agent`, `coolify`, `supabase`, `beszel`, `beszel-hub`, `netbird-proxy`, `cockpit`, `sure`, `element-call`, `element-web`, `monitoring` (grupo: `prometheus`, `loki`, `alloy`, `grafana`, [detalhes](configuration/apps/monitoring/README.md)), `postgres` ([detalhes](configuration/apps/postgres/README.md)), `komodo`, `komodo-periphery` ([detalhes](configuration/apps/komodo/README.md)).
+   Para vários de uma vez, preencha **apps** com os nomes separados por vírgula (ex.: `loki,alloy` ou `monitoring,caddy`); nome que não existe faz o workflow falhar antes de rodar.
 4. Clique em **Run workflow**.
 
 Se existir `configuration/servers/<servidor>/vars.yml`, o workflow carrega esse arquivo como variáveis
@@ -68,7 +71,7 @@ do deploy (configuração não secreta do servidor, versionada no repositório).
 ### Limpeza / Remoção Controlada de Serviços:
 1. Vá na aba **Actions** > **Ansible Clean** > **Run workflow**.
 2. Selecione o **servidor alvo**: `hetzner` ou `oracle`.
-3. Selecione o **serviço para deitar**: `dashboards` (Beszel Hub + Portainer Server), `beszel-hub`, `portainer`, `portainer-agent`, `beszel-agent`, `wireguard`, `netbird`, `netbird-client`, `netbird-proxy`, `caddy`, `cockpit`, `sure`, `coolify`, `supabase`, `monitoring`, `postgres`, `komodo`, `komodo-periphery` ou `prune`.
+3. Selecione o **serviço para deitar**: `dashboards` (Beszel Hub + Portainer Server), `beszel-hub`, `portainer`, `portainer-agent`, `beszel-agent`, `wireguard`, `netbird`, `netbird-client`, `netbird-proxy`, `caddy`, `cockpit`, `sure`, `coolify`, `supabase`, `monitoring` (grupo) ou um componente dele (`prometheus`, `loki`, `alloy`, `grafana`), `postgres`, `komodo`, `komodo-periphery` ou `prune`. Para vários de uma vez, preencha **apps** (ex.: `loki,alloy`).
 4. Marque se deseja apagar os volumes de dados persistentes (`remove_volumes`).
 5. Clique em **Run workflow**.
 

@@ -1,5 +1,5 @@
 name: Ansible Clean
-run-name: Clean em ${{ inputs.server }} (${{ inputs.target }})
+run-name: Clean em ${{ inputs.server }} (${{ inputs.apps || inputs.target }})
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ on:
           - hetzner
           - oracle
       target:
-        description: 'Serviço para parar e remover'
+        description: 'App, ou grupo (dashboards = beszel-hub + portainer; monitoring = prometheus + loki + alloy + grafana)'
         required: true
         default: 'dashboards'
         type: choice
@@ -35,6 +35,10 @@ on:
           - coolify
           - supabase
           - monitoring
+          - prometheus
+          - loki
+          - alloy
+          - grafana
           - postgres
           - komodo
           - komodo-periphery
@@ -42,6 +46,11 @@ on:
           - k3s
           - leftovers
           - prune
+      apps:
+        description: 'Vários apps e/ou grupos, separados por vírgula (ex.: loki,alloy). Se preenchido, vale no lugar do serviço'
+        required: false
+        default: ''
+        type: string
       remove_volumes:
         description: 'Apagar volumes de dados persistentes?'
         required: false
@@ -55,7 +64,7 @@ on:
 
 jobs:
   clean:
-    name: Clean em ${{ github.event.inputs.server }} (${{ github.event.inputs.target }})
+    name: Clean em ${{ github.event.inputs.server }} (${{ github.event.inputs.apps || github.event.inputs.target }})
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.server }}
 
@@ -140,6 +149,20 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ansible
 
+      # Cada nome (app ou grupo) é uma tag do playbook; nome que não existe falha aqui, em vez de rodar nada.
+      - name: Validar apps e grupos
+        env:
+          TARGET: ${{ github.event.inputs.target }}
+          APPS: ${{ github.event.inputs.apps }}
+        run: |
+          if [ "${APPS:-$TARGET}" = "all" ]; then
+            echo "::error::O clean não tem 'all': escolha os apps ou grupos para remover."
+            exit 1
+          fi
+          TAGS=$(bash configuration/ansible/select-tags.sh configuration/ansible/clean.yml "${APPS:-$TARGET}")
+          echo "Vai remover: $TAGS"
+          echo "CLEAN_TAGS=$TAGS" >> "$GITHUB_ENV"
+
       - name: Configurar inventário (hosts.yml)
         env:
           TARGET_SERVER: ${{ github.event.inputs.server }}
@@ -220,5 +243,5 @@ jobs:
           ansible-playbook \
             -i configuration/ansible/hosts.yml \
             configuration/ansible/clean.yml \
-            --tags "${{ github.event.inputs.target }}" \
+            --tags "$CLEAN_TAGS" \
             $CHECK_ARG $EXTRA_VARS

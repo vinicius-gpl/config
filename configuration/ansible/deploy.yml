@@ -47,6 +47,8 @@
     nginx_ingress_chart_version: "2.9.1"
     cloudflare_api_token: ""
     element_call_password: ""
+    # Senha do admin do Grafana (apps/monitoring/grafana), da secret GRAFANA_ADMIN_PASSWORD.
+    grafana_admin_password: ""
 
   tasks:
     # -------------------------------------------------------------------------
@@ -137,10 +139,35 @@
       when: (element_web_enabled is defined and element_web_enabled | bool) or ('element-web' in ansible_run_tags) or ('element_web' in ansible_run_tags)
       tags: [element-web, element_web]
 
-    - name: "[monitoring] Deploy Prometheus + Grafana"
+    # Monitoring: cada componente sobe sozinho pela própria tag (ou <componente>_enabled=true); a tag do grupo,
+    # monitoring (ou monitoring_enabled=true), sobe os quatro.
+    - name: "[prometheus] Deploy Prometheus + Node Exporter + cAdvisor"
       include_tasks: "{{ apps_dir }}/monitoring/ansible/deploy.yml"
-      when: (monitoring_enabled is defined and monitoring_enabled | bool) or ('monitoring' in ansible_run_tags) or ('grafana' in ansible_run_tags) or ('prometheus' in ansible_run_tags)
-      tags: [monitoring, grafana, prometheus]
+      vars:
+        monitoring_component: prometheus
+      when: (monitoring_enabled | default(false) | bool) or (prometheus_enabled | default(false) | bool) or (['prometheus', 'monitoring'] | intersect(ansible_run_tags) | length > 0)
+      tags: [prometheus, monitoring]
+
+    - name: "[loki] Deploy Loki"
+      include_tasks: "{{ apps_dir }}/monitoring/ansible/deploy.yml"
+      vars:
+        monitoring_component: loki
+      when: (monitoring_enabled | default(false) | bool) or (loki_enabled | default(false) | bool) or (['loki', 'monitoring'] | intersect(ansible_run_tags) | length > 0)
+      tags: [loki, monitoring]
+
+    - name: "[alloy] Deploy Alloy (logs dos containers para o Loki)"
+      include_tasks: "{{ apps_dir }}/monitoring/ansible/deploy.yml"
+      vars:
+        monitoring_component: alloy
+      when: (monitoring_enabled | default(false) | bool) or (alloy_enabled | default(false) | bool) or (['alloy', 'monitoring'] | intersect(ansible_run_tags) | length > 0)
+      tags: [alloy, monitoring]
+
+    - name: "[grafana] Deploy Grafana"
+      include_tasks: "{{ apps_dir }}/monitoring/ansible/deploy.yml"
+      vars:
+        monitoring_component: grafana
+      when: (monitoring_enabled | default(false) | bool) or (grafana_enabled | default(false) | bool) or (['grafana', 'monitoring'] | intersect(ansible_run_tags) | length > 0)
+      tags: [grafana, monitoring]
 
     # The container is a Komodo Deployment (apps/postgres); this step prepares what it mounts.
     - name: "[postgres] Preparar o Postgres dos apps (scripts, backup)"
