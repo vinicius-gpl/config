@@ -45,6 +45,11 @@ spec:
         setAsDefaultIngress: true
       service:
         create: false
+      # Com hostNetwork, a porta do container é a do host: 80/443, ou outra enquanto o Caddy ainda tem
+      # 80/443 (ingress_http_port/ingress_https_port no vars.yml do servidor).
+      containerPort:
+        http: {{ ingress_http_port }}
+        https: {{ ingress_https_port }}
       # Sem Service LoadBalancer, o endereço do status dos Ingress vem daqui. Sem ele o status fica vazio e o
       # Argo CD considera o Ingress sempre Progressing (o sync automático fica preso esperando).
       config:

@@ -25,6 +25,18 @@ Desinstalar o k3s: workflow **Ansible Clean**, alvo `k3s` (servidor ou agente).
   público e o NGINX recusa. Um cliente NetBird só recebe uma zona nova depois de reconectar (`netbird down && netbird up`).
 - Não use rota do NetBird para o IP público da Hetzner: ele é o endpoint do túnel até ela, e a rota derruba o túnel.
 
+## Servidor
+
+- **Pull de imagem:** `/etc/rancher/k3s/registries.yaml` manda o `ghcr.io` para o zot
+  (`http://<IP wt0>:30500`, NodePort). Se o zot não responder, o containerd vai direto ao GHCR. O caminho
+  não muda: `ghcr.io/acerola-labs/<app>` é `acerola-labs/<app>` no zot.
+- **Secrets criptografados:** `secrets-encryption: true` faz o k3s gravar os Secrets cifrados no banco. A
+  chave fica em `/var/lib/rancher/k3s/server/cred`. Num cluster que já existia sem isso, depois do
+  restart: `k3s secrets-encrypt reencrypt`.
+- **Memória:** `system-reserved` e `kube-reserved` (300 MiB cada) ficam fora do alcance dos pods, e o kubelet
+  despeja pods quando sobram menos de 200 MiB, antes de o servidor ficar sem memória. Os valores ficam em
+  `k3s_system_reserved`, `k3s_kube_reserved` e `k3s_eviction_hard`.
+
 ## Argo CD
 
 - `https://argo.nostradamus.vinicius-gpl.com` (só VPN), usuário `vinicius`, senha da secret `ARGOCD_PASSWORD`.
