@@ -2,20 +2,45 @@
 # === ARGO CD ===
 # =========================================================================
 # Instalado pelo helm-controller do próprio k3s: o manifesto em server/manifests é aplicado sozinho
-# e reaplicado quando muda. Roda no servidor k3s; a interface fica em http://<IP do NetBird>:8080 (só VPN).
+# e reaplicado quando muda. Interface em https://argo.<server_domain>, só VPN (Ingress + Policy vpn-only).
+# Depende da etapa ingress (NGINX Ingress, cert-manager e ClusterIssuer).
+
+- name: "[argocd] Exigir a senha da conta vinicius"
+  assert:
+    that: argocd_password | default('') | length > 0
+    fail_msg: "Defina argocd_password (secret ARGOCD_PASSWORD do environment)."
+  tags: [argocd]
+
+# Salt fixo derivado da senha: o hash só muda quando a senha muda (sem derrubar a sessão a cada deploy).
+- name: "[argocd] Gerar o hash bcrypt da senha"
+  set_fact:
+    argocd_password_hash: "{{ argocd_password | password_hash('bcrypt', salt=(argocd_password | hash('sha256'))[:21] ~ 'e') }}"
+    argocd_host: "argo.{{ server_domain }}"
+  no_log: true
+  tags: [argocd]
 
 - name: "[argocd] Gravar o manifesto do Argo CD (HelmChart do k3s)"
   template:
     src: "{{ apps_dir }}/argocd/config/argocd.yaml.j2"
     dest: /var/lib/rancher/k3s/server/manifests/argocd.yaml
     mode: '0600'
+  no_log: true
   tags: [argocd]
 
 - name: "[argocd] Esperar o argocd-server ficar disponível"
-  command: /usr/local/bin/k3s kubectl -n argocd wait --for=condition=Available deployment/argocd-server --timeout=600s
+  command: /usr/local/bin/k3s kubectl -n argocd wait --for=condition=Available deployment/argocd-server --timeout=60s
   register: argocd_wait
+  retries: 20
+  delay: 15
+  until: argocd_wait.rc == 0
+  changed_when: false
+  tags: [argocd]
+
+- name: "[argocd] Esperar o certificado do Ingress"
+  command: /usr/local/bin/k3s kubectl -n argocd wait --for=condition=Ready certificate --all --timeout=60s
+  register: argocd_cert_wait
   retries: 10
   delay: 30
-  until: argocd_wait.rc == 0
+  until: argocd_cert_wait.rc == 0
   changed_when: false
   tags: [argocd]
