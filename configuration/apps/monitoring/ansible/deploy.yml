@@ -1,69 +1,83 @@
 ---
 # =========================================================================
-# === MONITORING (PROMETHEUS + GRAFANA) ===
+# === MONITORING: UM COMPONENTE (prometheus | grafana | loki | alloy) ===
 # =========================================================================
+# Chamado pelo playbook uma vez por componente, com monitoring_component. Cada componente fica em
+# /opt/monitoring/<componente> e é um projeto compose próprio, então sobe e desce sozinho.
 
-- name: "[monitoring] Criar diretório de deploy"
+- name: "[{{ monitoring_component }}] Ver se existe a stack antiga (um compose só em /opt/monitoring)"
+  stat:
+    path: "{{ monitoring_path }}/docker-compose.yml"
+  register: monitoring_old_stack
+
+- name: "[{{ monitoring_component }}] Derrubar a stack antiga (os volumes ficam e são reaproveitados)"
+  command: docker compose down --remove-orphans
+  args:
+    chdir: "{{ monitoring_path }}"
+  when: monitoring_old_stack.stat.exists
+
+- name: "[{{ monitoring_component }}] Apagar os arquivos da stack antiga"
   file:
-    path: "{{ monitoring_path | default('/opt/monitoring') }}"
+    path: "{{ monitoring_path }}/{{ item }}"
+    state: absent
+  loop: [docker-compose.yml, .env, config, dashboards]
+  when: monitoring_old_stack.stat.exists
+
+- name: "[{{ monitoring_component }}] Criar diretório de deploy"
+  file:
+    path: "{{ monitoring_path }}/{{ monitoring_component }}"
     state: directory
     mode: '0755'
-  tags: [monitoring, grafana, prometheus]
 
-- name: "[monitoring] Copiar pasta de configurações (Prometheus e Grafana)"
+- name: "[{{ monitoring_component }}] Copiar docker-compose"
   copy:
-    src: "{{ apps_dir }}/monitoring/config/"
-    dest: "{{ monitoring_path | default('/opt/monitoring') }}/config/"
+    src: "{{ apps_dir }}/monitoring/{{ monitoring_component }}/compose.yml"
+    dest: "{{ monitoring_path }}/{{ monitoring_component }}/docker-compose.yml"
     mode: '0644'
-  tags: [monitoring, grafana, prometheus]
 
-- name: "[monitoring] Copiar pasta de dashboards"
+- name: "[{{ monitoring_component }}] Copiar configurações"
   copy:
-    src: "{{ apps_dir }}/monitoring/dashboards/"
-    dest: "{{ monitoring_path | default('/opt/monitoring') }}/dashboards/"
+    src: "{{ apps_dir }}/monitoring/{{ monitoring_component }}/config/"
+    dest: "{{ monitoring_path }}/{{ monitoring_component }}/config/"
     mode: '0644'
-  tags: [monitoring, grafana, prometheus]
+  register: monitoring_config
 
-- name: "[monitoring] Copiar docker-compose"
+- name: "[grafana] Copiar dashboards"
   copy:
-    src: "{{ apps_dir }}/monitoring/compose.yml"
-    dest: "{{ monitoring_path | default('/opt/monitoring') }}/docker-compose.yml"
+    src: "{{ apps_dir }}/monitoring/grafana/dashboards/"
+    dest: "{{ monitoring_path }}/grafana/dashboards/"
     mode: '0644'
-  tags: [monitoring, grafana, prometheus]
+  when: monitoring_component == 'grafana'
 
-- name: "[monitoring] Criar arquivo .env do Grafana"
+# Senha do admin: secret GRAFANA_ADMIN_PASSWORD (workflow). Sem ela, gera uma só na primeira vez e mantém o .env.
+# O Grafana só aplica essa senha quando o banco é criado; depois, trocar com `grafana cli admin reset-admin-password`.
+- name: "[grafana] Escrever o .env com a senha do admin"
   copy:
-    dest: "{{ monitoring_path | default('/opt/monitoring') }}/.env"
+    dest: "{{ monitoring_path }}/grafana/.env"
     content: |
       GRAFANA_ADMIN_USER={{ grafana_admin_user | default('admin') }}
-      GRAFANA_ADMIN_PASSWORD={{ grafana_admin_password | default(lookup('password', '/dev/null chars=ascii_letters,digits length=16')) }}
+      GRAFANA_ADMIN_PASSWORD={{ grafana_admin_password | default('', true) or lookup('password', '/dev/null chars=ascii_letters,digits length=24') }}
     mode: '0600'
-  tags: [monitoring, grafana, prometheus]
+    force: "{{ grafana_admin_password | default('', true) | length > 0 }}"
+  no_log: true
+  when: monitoring_component == 'grafana'
 
-- name: "[monitoring] Abrir porta do Grafana no firewall (3000)"
-  firewalld:
-    port: 3000/tcp
-    permanent: yes
-    state: enabled
-    immediate: yes
-  failed_when: false
-  tags: [monitoring, grafana, prometheus]
-
-- name: "[monitoring] Implantar configuração grafana.caddy (se caddy existir)"
+- name: "[alloy] Escrever o .env (label host dos logs)"
   copy:
-    src: "{{ apps_dir }}/monitoring/config/grafana.caddy"
-    dest: "{{ caddy_path }}/conf.d/grafana.caddy"
+    dest: "{{ monitoring_path }}/alloy/.env"
+    content: |
+      ALLOY_HOST={{ ansible_hostname }}
     mode: '0644'
-  failed_when: false
-  tags: [monitoring, grafana, prometheus]
+  when: monitoring_component == 'alloy'
 
-- name: "[monitoring] Recarregar Caddy para aplicar grafana.{{ domain | default('') }}"
-  command: docker exec caddy caddy reload --config /etc/caddy/Caddyfile
-  failed_when: false
-  tags: [monitoring, grafana, prometheus]
-
-- name: "[monitoring] Subir containers da stack de monitoramento"
+- name: "[{{ monitoring_component }}] Subir containers"
   command: docker compose up -d --remove-orphans
   args:
-    chdir: "{{ monitoring_path | default('/opt/monitoring') }}"
-  tags: [monitoring, grafana, prometheus]
+    chdir: "{{ monitoring_path }}/{{ monitoring_component }}"
+
+# Config montada como arquivo: o container só relê depois de reiniciar.
+- name: "[{{ monitoring_component }}] Reiniciar para aplicar a config nova"
+  command: docker compose restart
+  args:
+    chdir: "{{ monitoring_path }}/{{ monitoring_component }}"
+  when: monitoring_config.changed

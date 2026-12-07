@@ -1,5 +1,5 @@
 name: Ansible Deploy
-run-name: Deploy em ${{ inputs.server }} (${{ inputs.step }})
+run-name: Deploy em ${{ inputs.server }} (${{ inputs.apps || inputs.step }})
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ on:
           - hetzner
           - oracle
       step:
-        description: 'App / Etapa para executar'
+        description: 'App, ou grupo (monitoring = prometheus + loki + alloy + grafana)'
         required: true
         default: 'all'
         type: choice
@@ -37,6 +37,10 @@ on:
           - element-call
           - element-web
           - monitoring
+          - prometheus
+          - loki
+          - alloy
+          - grafana
           - postgres
           - komodo
           - komodo-periphery
@@ -44,6 +48,11 @@ on:
           - k3s-agent
           - ingress
           - argocd
+      apps:
+        description: 'Vários apps e/ou grupos, separados por vírgula (ex.: loki,alloy ou monitoring,caddy). Se preenchido, vale no lugar da etapa'
+        required: false
+        default: ''
+        type: string
       dry_run:
         description: 'Modo simulação (--check)?'
         required: false
@@ -52,7 +61,7 @@ on:
 
 jobs:
   deploy:
-    name: Deploy em ${{ github.event.inputs.server }} (${{ github.event.inputs.step }})
+    name: Deploy em ${{ github.event.inputs.server }} (${{ github.event.inputs.apps || github.event.inputs.step }})
     runs-on: ubuntu-latest
     environment: ${{ github.event.inputs.server }}
 
@@ -137,6 +146,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ansible python3-passlib python3-bcrypt
 
+      # Cada nome (app ou grupo) é uma tag do playbook; nome que não existe falha aqui, em vez de rodar nada.
+      - name: Validar apps e grupos
+        env:
+          STEP: ${{ github.event.inputs.step }}
+          APPS: ${{ github.event.inputs.apps }}
+        run: |
+          TAGS=$(bash configuration/ansible/select-tags.sh configuration/ansible/deploy.yml "${APPS:-$STEP}")
+          echo "Vai rodar: $TAGS"
+          echo "DEPLOY_TAGS=$TAGS" >> "$GITHUB_ENV"
+
       - name: Configurar inventário (hosts.yml)
         env:
           TARGET_SERVER: ${{ github.event.inputs.server }}
@@ -189,6 +208,7 @@ jobs:
           ARGOCD_WEBHOOK_SECRET: ${{ secrets.ARGOCD_WEBHOOK_SECRET }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ELEMENT_CALL_PASSWORD: ${{ secrets.ELEMENT_CALL_PASSWORD }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
           HETZNER_BECOME_PASS: ${{ secrets.HETZNER_ANSIBLE_BECOME_PASSWORD || secrets.FEDORA_ANSIBLE_BECOME_PASSWORD }}
           ORACLE_BECOME_PASS: ${{ secrets.ORACLE_ANSIBLE_BECOME_PASSWORD || secrets.ROCKY_ANSIBLE_BECOME_PASSWORD }}
         run: |
@@ -201,8 +221,8 @@ jobs:
           fi
 
           TAG_ARG=""
-          if [ "${{ github.event.inputs.step }}" != "all" ]; then
-            TAG_ARG="--tags ${{ github.event.inputs.step }}"
+          if [ "$DEPLOY_TAGS" != "all" ]; then
+            TAG_ARG="--tags $DEPLOY_TAGS"
           fi
 
           CHECK_ARG=""
@@ -224,9 +244,9 @@ jobs:
           fi
 
           # Secrets do cluster: token do k3s (apps/k3s), senha do Argo CD (apps/argocd), token da Cloudflare (apps/ingress)
-          # e senha da conta vinicius do Element Call (apps/element-call).
+          # senha da conta vinicius do Element Call (apps/element-call) e senha do admin do Grafana (apps/monitoring/grafana).
           umask 077
-          python3 -c 'import json, os; json.dump({k: os.environ[e] for k, e in (("k3s_token", "K3S_TOKEN"), ("argocd_password", "ARGOCD_PASSWORD"), ("argocd_webhook_secret", "ARGOCD_WEBHOOK_SECRET"), ("cloudflare_api_token", "CLOUDFLARE_API_TOKEN"), ("element_call_password", "ELEMENT_CALL_PASSWORD")) if os.environ.get(e)}, open("/tmp/k3s.json", "w"))'
+          python3 -c 'import json, os; json.dump({k: os.environ[e] for k, e in (("k3s_token", "K3S_TOKEN"), ("argocd_password", "ARGOCD_PASSWORD"), ("argocd_webhook_secret", "ARGOCD_WEBHOOK_SECRET"), ("cloudflare_api_token", "CLOUDFLARE_API_TOKEN"), ("element_call_password", "ELEMENT_CALL_PASSWORD"), ("grafana_admin_password", "GRAFANA_ADMIN_PASSWORD")) if os.environ.get(e)}, open("/tmp/k3s.json", "w"))'
           EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/k3s.json"
           trap 'rm -f /tmp/become.json /tmp/k3s.json' EXIT
 

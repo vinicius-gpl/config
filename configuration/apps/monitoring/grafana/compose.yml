@@ -1,0 +1,29 @@
+# Grafana. Projeto compose próprio: sobe e desce sem mexer no resto da stack.
+# Datasources já provisionados: Prometheus (http://prometheus:9090) e Loki (http://loki:3100), pela rede proxy.
+# A senha do admin vem do .env (GRAFANA_ADMIN_PASSWORD), escrito pelo Ansible; o Grafana só a usa na primeira subida.
+name: grafana
+
+networks:
+  proxy:
+    external: true
+
+services:
+  grafana:
+    image: grafana/grafana:${GRAFANA_VERSION:-12.4.16}
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?defina GRAFANA_ADMIN_PASSWORD no .env}
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_ANALYTICS_REPORTING_ENABLED=false
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./config/provisioning:/etc/grafana/provisioning:ro
+      - ./dashboards:/etc/grafana/dashboards:ro
+    networks:
+      - proxy
+
+volumes:
+  grafana-data:
+    name: grafana-data

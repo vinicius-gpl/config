@@ -1,55 +1,71 @@
-# Stack de Monitoramento: Prometheus + Grafana + Node Exporter + cAdvisor
+# Monitoring: Prometheus, Grafana, Loki e Alloy
 
-Esta stack provê monitoramento detalhado de recursos de hardware e containers Docker.
+Um grupo de quatro componentes. **Cada um roda sozinho** ou todos juntos, no Docker (qualquer servidor) ou no cluster
+(k8s/k3s).
 
----
+| Componente | Imagem | O que faz | Docker | Cluster |
+|---|---|---|---|---|
+| `prometheus` | `prom/prometheus:v2.51.0` + node-exporter + cAdvisor | métricas do host e dos containers | sim | não (por enquanto) |
+| `loki` | `grafana/loki:3.6.23` | guarda os logs (30 dias) | sim | sim |
+| `alloy` | `grafana/alloy:v1.21.3` | coleta os logs e manda para o Loki | sim (containers do servidor) | sim (pods do nó, DaemonSet) |
+| `grafana` | `grafana/grafana:12.4.16` | painéis; datasources Prometheus e Loki já prontos | sim | sim (só Loki) |
 
-## 📦 Componentes
+Versões: nenhum dos três da Grafana tem LTS. O Grafana 12.4 é a última minor da linha 12, a que recebe correção por
+mais tempo; o Loki 3.6 é a linha mais antiga ainda mantida; o Alloy 1.21.3 é o último patch antes da 1.22.
 
-1. **Prometheus (`prom/prometheus:v2.51.0`)**: Coleta e armazena séries temporais com retenção configurada para 15 dias (ou máximo de 5 GB).
-2. **Node Exporter (`prom/node-exporter:v1.7.0`)**: Coleta métricas de hardware e SO (CPU, RAM, Disco, IO, Rede, Load Average).
-3. **cAdvisor (`gcr.io/cadvisor/cadvisor:v0.49.1`)**: Coleta métricas de uso de recursos específicas de cada container Docker.
-4. **Grafana (`grafana/grafana:10.4.1`)**: Painéis e dashboards visuais com o Prometheus já pré-configurado como fonte de dados padrão.
+## Como funciona
 
----
+- Cada componente tem a própria pasta (`compose.yml`, `config/` e, se roda no cluster, `kustomization.yaml` + `k8s/`).
+  A config é uma só para Docker e cluster: o Kustomize gera o ConfigMap a partir do mesmo arquivo de `config/`.
+- **Docker:** cada componente é um projeto compose próprio (`name:` no compose), em `/opt/monitoring/<componente>`.
+  Um não derruba o outro. Todos ficam na rede `proxy` e se acham pelo nome (`loki:3100`, `prometheus:9090`).
+- **Cluster:** namespace `monitoring`. O Grafana fica em `https://grafana.nostradamus.vinicius-gpl.com`, só pela VPN
+  (Policy `vpn-only`). Loki e Alloy não têm Ingress.
+- **Alloy sozinho num servidor sem Loki:** `LOKI_URL` (no `.env` ou no DaemonSet) aponta para o Loki de outro lugar.
 
-## 🚀 Como subir via Ansible
+## Segredos
 
-Por padrão, a stack só é implantada quando você passar a tag explicitamente (para evitar consumo acidental de RAM em servidores com pouca memória):
+- **Senha do admin do Grafana:**
+  - **Docker:** vem da secret `GRAFANA_ADMIN_PASSWORD` (GitHub, Environment do servidor). O workflow a passa para o
+    Ansible, que escreve `/opt/monitoring/grafana/.env` (modo 0600). Sem a secret, o Ansible gera uma senha
+    aleatória só na primeira vez e não mexe mais no `.env`.
+  - **Cluster:** fica na Secret `grafana-admin`, criada fora do git com
+    `kubectl -n monitoring create secret generic grafana-admin --from-literal=user=admin --from-literal=password='<senha>'`.
+  - O Grafana só usa essa senha quando cria o banco. Depois disso, para trocar:
+    `docker exec grafana grafana cli admin reset-admin-password '<nova>'`.
+- **Loki e Alloy:** não têm segredo. O Loki fica sem login (`auth_enabled: false`), porque só a rede interna chega nele.
+
+## Rodar no Docker (Actions)
+
+**Actions > Ansible Deploy:**
+
+- **Um componente:** escolha `loki`, `alloy`, `grafana` ou `prometheus` em *etapa*.
+- **O grupo:** escolha `monitoring`.
+- **Vários:** preencha *apps* com `loki,alloy`, por exemplo.
+
+Para que suba também no deploy `all`, defina no `vars.yml` do servidor `monitoring_enabled: true` (o grupo) ou
+`<componente>_enabled: true`.
+
+O Grafana é publicado pelo Caddy: adicione `monitoring/grafana/config/grafana.caddy` em `caddy_sites` no `vars.yml`
+do servidor. O site fica em `grafana.<domínio>`, só VPN.
+
+Na primeira subida, a stack antiga (um compose só em `/opt/monitoring`) é derrubada. Os volumes `grafana-data` e
+`prometheus-data` são reaproveitados.
+
+## Rodar no cluster
 
 ```bash
-# Deploy no servidor alvo (ex: hetzner ou oracle)
-ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml --tags "monitoring"
-
-# Ou passar a flag via extra-vars:
-ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/deploy.yml -e "monitoring_enabled=true"
+kubectl apply -k configuration/apps/monitoring                  # grupo: namespace + grafana + loki + alloy
+kubectl create namespace monitoring                             # componente sozinho: namespace primeiro
+kubectl apply -k configuration/apps/monitoring/loki
 ```
 
----
+Ou uma Application do Argo com `path` na pasta do grupo ou do componente (com `CreateNamespace=true`).
 
-## 🧹 Como remover via Ansible
+## Dashboards
 
-```bash
-# Parar e remover containers
-ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/clean.yml --tags "monitoring"
+**Dashboards > New > Import** no Grafana:
 
-# Remover também os volumes de dados persistentes:
-ansible-playbook -i configuration/servers/hetzner/inventory.yml configuration/ansible/clean.yml --tags "monitoring" -e "remove_volumes=true"
-```
-
----
-
-## 📊 Dashboards recomendados para importar no Grafana
-
-Após acessar o Grafana (porta `3000` ou `grafana.seu-dominio.com`):
-1. Faça login com usuário `admin` (senha gerada no `.env` do servidor ou definida em `grafana_admin_password`).
-2. Vá em **Dashboards > New > Import**.
-3. Importe os seguintes IDs da comunidade:
-   - **`1860`** — *Node Exporter Full* (o dashboard mais completo para métricas de host/SO).
-   - **`14282`** ou **`10619`** — *Docker & cAdvisor* (monitoramento detalhado de containers Docker).
-
----
-
-## 🌐 Acesso via Caddy
-
-Se o servidor rodar Caddy com o snippet `vpn_only`, o arquivo `config/grafana.caddy` publica o serviço em `grafana.<seu_dominio>` acessível apenas por peers conectados à VPN NetBird/WireGuard.
+- `1860`: Node Exporter Full (host).
+- `14282`: cAdvisor (containers).
+- Logs: **Explore > Loki**, por exemplo `{container="caddy"}` no Docker ou `{namespace="argocd"}` no cluster.

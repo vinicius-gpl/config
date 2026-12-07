@@ -1,3 +1,7 @@
+# Prometheus + Node Exporter + cAdvisor. Projeto compose próprio: sobe e desce sem mexer no resto da stack.
+# O Grafana chega no Prometheus pela rede proxy (http://prometheus:9090).
+name: prometheus
+
 networks:
   proxy:
     external: true
@@ -57,26 +61,6 @@ services:
     networks:
       - monitoring_internal
 
-  grafana:
-    image: grafana/grafana:10.4.1
-    container_name: grafana
-    restart: unless-stopped
-    environment:
-      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-admin}
-      - GF_USERS_ALLOW_SIGN_UP=false
-    ports:
-      - "3000:3000"
-    volumes:
-      - grafana-data:/var/lib/grafana
-      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./dashboards:/etc/grafana/dashboards:ro
-    networks:
-      - monitoring_internal
-      - proxy
-
 volumes:
   prometheus-data:
     name: prometheus-data
-  grafana-data:
-    name: grafana-data

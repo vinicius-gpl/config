@@ -1,27 +1,40 @@
 ---
 # =========================================================================
-# === MONITORING (PROMETHEUS + GRAFANA) CLEAN / TEARDOWN ===
+# === MONITORING: TEARDOWN DE UM COMPONENTE (prometheus | grafana | loki | alloy) ===
 # =========================================================================
+# Chamado pelo playbook de clean uma vez por componente, com monitoring_component.
 
-- name: "[monitoring] Parar e remover containers da stack de monitoramento"
-  command: docker rm -f grafana prometheus node-exporter cadvisor
-  failed_when: false
-  tags: [monitoring, grafana, prometheus]
+- name: "[{{ monitoring_component }}] Ver se existe a stack antiga (um compose só em /opt/monitoring)"
+  stat:
+    path: "{{ monitoring_path }}/docker-compose.yml"
+  register: monitoring_old_stack
 
-- name: "[monitoring] Remover diretório de deploy do monitoramento"
+- name: "[{{ monitoring_component }}] Derrubar a stack antiga"
+  command: docker compose down --remove-orphans
+  args:
+    chdir: "{{ monitoring_path }}"
+  when: monitoring_old_stack.stat.exists
+
+- name: "[{{ monitoring_component }}] Apagar os arquivos da stack antiga"
   file:
-    path: "{{ monitoring_path | default('/opt/monitoring') }}"
+    path: "{{ monitoring_path }}/{{ item }}"
     state: absent
-  tags: [monitoring, grafana, prometheus]
+  loop: [docker-compose.yml, .env, config, dashboards]
+  when: monitoring_old_stack.stat.exists
 
-- name: "[monitoring] Remover volumes do Prometheus e Grafana (se solicitado)"
-  command: docker volume rm prometheus-data grafana-data
-  failed_when: false
-  when: remove_volumes | default(false) | bool
-  tags: [monitoring, grafana, prometheus]
+- name: "[{{ monitoring_component }}] Ver se o componente está instalado"
+  stat:
+    path: "{{ monitoring_path }}/{{ monitoring_component }}/docker-compose.yml"
+  register: monitoring_compose
 
-- name: "[monitoring] Remover configuração Caddy do Grafana"
+# Os volumes têm nome fixo no compose, então `down -v` apaga só os deste componente.
+- name: "[{{ monitoring_component }}] Parar e remover containers{{ ' e volumes' if (remove_volumes | default(false) | bool) else '' }}"
+  command: "docker compose down --remove-orphans{{ ' -v' if (remove_volumes | default(false) | bool) else '' }}"
+  args:
+    chdir: "{{ monitoring_path }}/{{ monitoring_component }}"
+  when: monitoring_compose.stat.exists
+
+- name: "[{{ monitoring_component }}] Remover diretório de deploy"
   file:
-    path: "{{ caddy_path | default('/opt/caddy') }}/conf.d/grafana.caddy"
+    path: "{{ monitoring_path }}/{{ monitoring_component }}"
     state: absent
-  tags: [monitoring, grafana, prometheus]
