@@ -42,6 +42,7 @@
     k3s_server_url: ""
     argocd_chart_version: "10.20.4"
     argocd_password: ""
+    argocd_webhook_secret: ""
     cert_manager_chart_version: "v1.21.3"
     nginx_ingress_chart_version: "2.9.1"
     cloudflare_api_token: ""
