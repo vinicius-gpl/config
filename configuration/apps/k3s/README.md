@@ -51,10 +51,13 @@ Desinstalar o k3s: workflow **Ansible Clean**, alvo `k3s` (servidor ou agente).
 
 | Secret | Onde | Uso |
 |---|---|---|
-| `K3S_TOKEN` | repositório | token do cluster, o mesmo no servidor e nos agentes |
-| `ARGOCD_PASSWORD` | environments `hetzner` e `oracle` | senha da conta `vinicius` do Argo CD (o Ansible gera o bcrypt) |
-| `ARGOCD_WEBHOOK_SECRET` | environments `hetzner` e `oracle` | segredo do webhook do GitHub (o mesmo no webhook do repo `config`) |
-| `CLOUDFLARE_API_TOKEN` | environments `hetzner` e `oracle` | DNS Write nas zonas `vinicius-gpl.com` e `acerola.app`, para o cert-manager |
+| `K3S_TOKEN` | environments (valor na `hetzner`) | token do cluster, o mesmo no servidor e nos agentes. Não troque: o k3s não sobe com outro token |
+| `ARGOCD_PASSWORD` | environments (valor na `hetzner`) | senha da conta `vinicius` do Argo CD (o Ansible gera o bcrypt) |
+| `ARGOCD_WEBHOOK_SECRET` | environments (valor na `hetzner`) | segredo do webhook do GitHub (o mesmo no webhook dos repos `config` e `acerola-gitops`) |
+| `CLOUDFLARE_API_TOKEN` | environments (valor na `hetzner`) | DNS Write nas zonas `vinicius-gpl.com` e `acerola.app`, para o cert-manager |
+
+Todo segredo fica no environment do servidor, sem secret de repositório. Os environments `hetzner` e `oracle` têm
+os mesmos nomes; onde o servidor não usa a peça, a secret existe vazia.
 
 ## NodePorts
 

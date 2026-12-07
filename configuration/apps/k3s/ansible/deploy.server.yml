@@ -8,7 +8,7 @@
 - name: "[k3s] Exigir o token do cluster"
   assert:
     that: k3s_token | default('') | length > 0
-    fail_msg: "Defina k3s_token (secret K3S_TOKEN do repositório)."
+    fail_msg: "Defina k3s_token (secret K3S_TOKEN do environment)."
   tags: [k3s]
 
 - name: "[k3s] Ler o IP do NetBird (wt0)"
