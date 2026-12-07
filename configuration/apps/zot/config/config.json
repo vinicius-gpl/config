@@ -12,6 +12,17 @@
       "htpasswd": {
         "path": "/etc/zot/htpasswd"
       }
+    },
+    "accessControl": {
+      "repositories": {
+        "acerola-labs/**": {
+          "anonymousPolicy": ["read"],
+          "defaultPolicy": ["read", "create", "update", "delete"]
+        },
+        "**": {
+          "defaultPolicy": ["read", "create", "update", "delete"]
+        }
+      }
     }
   },
   "log": {
@@ -33,6 +44,26 @@
       "prometheus": {
         "path": "/metrics"
       }
+    },
+    "sync": {
+      "enable": true,
+      "registries": [
+        {
+          "urls": ["https://ghcr.io"],
+          "onDemand": true,
+          "pollInterval": "6h",
+          "tlsVerify": true,
+          "maxRetries": 3,
+          "retryDelay": "5m",
+          "content": [
+            { "prefix": "/acerola-labs/acerola", "tags": { "semver": true } },
+            { "prefix": "/acerola-labs/acerola-brand", "tags": { "semver": true } },
+            { "prefix": "/acerola-labs/acerola-reader-docs", "tags": { "semver": true } },
+            { "prefix": "/acerola-labs/acerola-reader-relay", "tags": { "semver": true } },
+            { "prefix": "/acerola-labs/acerola-sync-server", "tags": { "semver": true } }
+          ]
+        }
+      ]
     }
   }
 }

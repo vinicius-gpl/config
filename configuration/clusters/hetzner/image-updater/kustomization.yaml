@@ -1,0 +1,7 @@
+# O que a Application image-updater aplica junto com o chart: a credencial com que ele grava o newTag no
+# acerola-labs/acerola-gitops.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: argocd
+resources:
+  - external-secret.yaml

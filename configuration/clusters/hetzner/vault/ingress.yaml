@@ -1,0 +1,35 @@
+# UI e API do Vault em https://vault.nostradamus.vinicius-gpl.com, só pela VPN (Policy vpn-only). Dentro do
+# cluster, o ESO fala direto com o Service (http://vault.vault.svc:8200), sem passar por aqui.
+apiVersion: k8s.nginx.org/v1
+kind: Policy
+metadata:
+  name: vpn-only
+spec:
+  accessControl:
+    allow:
+      - "100.96.0.0/16"
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vault
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    nginx.org/policies: vpn-only
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - vault.nostradamus.vinicius-gpl.com
+      secretName: vault-tls
+  rules:
+    - host: vault.nostradamus.vinicius-gpl.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: vault
+                port:
+                  number: 8200

@@ -1,0 +1,23 @@
+# Headlamp: UI do cluster em headlamp.nostradamus.vinicius-gpl.com, só pela VPN.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: headlamp
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/vinicius-gpl/config.git
+    targetRevision: main
+    path: configuration/clusters/hetzner/headlamp
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: headlamp
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

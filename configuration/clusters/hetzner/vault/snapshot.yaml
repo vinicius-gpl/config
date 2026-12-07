@@ -1,0 +1,101 @@
+# Snapshot diário do Raft do Vault, para fora do nó: `vault operator raft snapshot save` num volume temporário
+# e envio para o R2 em s3://$BACKUP_BUCKET/vault/<data>.snap. O snapshot sai cifrado (só abre com as chaves
+# de unseal). O pod entra no Vault com o login Kubernetes, papel `snapshot` (só lê o snapshot); o token R2
+# vem do Vault pela Secret vault-backup (external-secret.yaml). Restaurar: apps/vault/README.md.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-snapshot
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: vault-snapshot
+spec:
+  schedule: "0 4 * * *"
+  timeZone: "America/Sao_Paulo"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          serviceAccountName: vault-snapshot
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 100
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: snapshot
+              image: hashicorp/vault:2.2.2@sha256:dfa48c2fa2b0099ccb47681ec5c4804bf5aec9d6879ecfee07ad4b92a5427ad6
+              command: ["sh", "-c"]
+              args:
+                - >-
+                  VAULT_TOKEN="$(vault write -field=token auth/kubernetes/login role=snapshot
+                  jwt="$(cat /var/run/secrets/kubernetes.io/serviceaccount/token)")" &&
+                  export VAULT_TOKEN &&
+                  vault operator raft snapshot save /backup/vault.snap
+              env:
+                - name: VAULT_ADDR
+                  value: http://vault-active.vault.svc:8200
+                - name: HOME
+                  value: /tmp
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                limits:
+                  memory: 128Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          containers:
+            - name: upload
+              image: amazon/aws-cli:2.43.3@sha256:60216609894490414bd7b7e59738bd5fccbc885d131dd2d862c704766307c25d
+              command: ["sh", "-c"]
+              args:
+                - >-
+                  aws s3 cp /backup/vault.snap
+                  "s3://$BACKUP_BUCKET/vault/$(date -u +%Y-%m-%d).snap"
+                  --endpoint-url "$R2_ENDPOINT"
+              env:
+                - name: AWS_DEFAULT_REGION
+                  value: auto
+                # O R2 recusa os checksums que o AWS CLI novo manda por padrão.
+                - name: AWS_REQUEST_CHECKSUM_CALCULATION
+                  value: WHEN_REQUIRED
+                - name: AWS_RESPONSE_CHECKSUM_VALIDATION
+                  value: WHEN_REQUIRED
+                - name: HOME
+                  value: /tmp
+              # AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, R2_ENDPOINT e BACKUP_BUCKET
+              envFrom:
+                - secretRef:
+                    name: vault-backup
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: backup
+              emptyDir:
+                sizeLimit: 512Mi
+            - name: tmp
+              emptyDir: {}

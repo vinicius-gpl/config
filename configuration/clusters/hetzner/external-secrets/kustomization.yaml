@@ -1,0 +1,8 @@
+# O que a Application external-secrets aplica junto com o chart: o ClusterSecretStore `vault`, que todo
+# ExternalSecret do cluster usa (inclusive os do acerola-labs/acerola-gitops), e o LimitRange. Sem `namespace:`
+# aqui: ele marcaria o ClusterSecretStore (que não tem namespace); o LimitRange cai no destino da Application.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cluster-secret-store.yaml
+  - ../limit-range

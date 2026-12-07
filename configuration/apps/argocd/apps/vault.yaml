@@ -1,0 +1,70 @@
+# Vault da HashiCorp: onde ficam os segredos do cluster (KV v2 em secret/). Um nó, Raft no PVC, sem injector
+# (os apps recebem os segredos pelo External Secrets, como variável de ambiente). Init, unseal e o resto do
+# passo a passo: apps/vault/README.md.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vault
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  project: default
+  sources:
+    - repoURL: https://helm.releases.hashicorp.com
+      chart: vault
+      targetRevision: 0.35.0
+      helm:
+        releaseName: vault
+        valuesObject:
+          injector:
+            enabled: false
+          ui:
+            enabled: true
+          server:
+            resources:
+              requests:
+                cpu: 20m
+                memory: 96Mi
+              limits:
+                memory: 256Mi
+            dataStorage:
+              enabled: true
+              size: 2Gi
+            standalone:
+              enabled: false
+            ha:
+              enabled: true
+              replicas: 1
+              raft:
+                enabled: true
+                setNodeId: true
+                config: |
+                  ui = true
+                  disable_mlock = true
+
+                  listener "tcp" {
+                    address = "[::]:8200"
+                    cluster_address = "[::]:8201"
+                    # O TLS fica com o Ingress; dentro do cluster é HTTP.
+                    tls_disable = 1
+                  }
+
+                  storage "raft" {
+                    path = "/vault/data"
+                  }
+
+                  service_registration "kubernetes" {}
+    - repoURL: https://github.com/vinicius-gpl/config.git
+      targetRevision: main
+      path: configuration/clusters/hetzner/vault
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vault
+  syncPolicy:
+    automated:
+      # Sem prune: apagar um manifesto por engano não pode levar o Vault junto.
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
