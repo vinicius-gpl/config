@@ -1,10 +1,19 @@
-# Non-secret variables for the hetzner server (loaded by the deploy workflow and,
-# locally, with `-e @configuration/servers/hetzner/vars.yml`).
+# Non-secret variables for the hetzner server (codinome nostradamus), loaded by the deploy workflow and,
+# locally, with `-e @configuration/servers/hetzner/vars.yml`.
 
-# Sem Swarm: os apps rodam no k3s.
+# Apps de infra da Hetzner em *.nostradamus.vinicius-gpl.com; acerola.app é só para apps do Acerola.
+server_domain: "nostradamus.vinicius-gpl.com"
+
+# Rede da VPN (NetBird): a Policy vpn-only do NGINX Ingress só libera origem dentro dela.
+vpn_cidr: "100.96.0.0/16"
+
+# Sem Swarm e sem Caddy: os apps rodam no k3s, atrás do NGINX Ingress (80/443).
 swarm_enabled: false
+caddy_enabled: false
 
 # k3s (apps/k3s): o cluster roda aqui com um nó só (control plane, apps e Argo CD).
-# O Argo CD (apps/argocd) fica só na VPN: http://<IP do NetBird deste servidor>:8080.
+# Ingress (apps/ingress): NGINX da F5 + cert-manager (Let's Encrypt pelo DNS da Cloudflare).
+# Argo CD (apps/argocd): https://argo.nostradamus.vinicius-gpl.com, só VPN.
 k3s_server_enabled: true
+ingress_enabled: true
 argocd_enabled: true

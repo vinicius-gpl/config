@@ -41,6 +41,10 @@
     k3s_token: ""
     k3s_server_url: ""
     argocd_chart_version: "10.20.4"
+    argocd_password: ""
+    cert_manager_chart_version: "v1.21.3"
+    nginx_ingress_chart_version: "2.9.1"
+    cloudflare_api_token: ""
 
   tasks:
     # -------------------------------------------------------------------------
@@ -67,8 +71,10 @@
       when: (wireguard_enabled | default(false) | bool) or ('wireguard' in ansible_run_tags)
       tags: [wireguard]
 
+    # Off where caddy_enabled=false (hetzner: o NGINX Ingress do k3s usa 80/443).
     - name: "[caddy] Deploy Caddy Reverse Proxy"
       include_tasks: "{{ apps_dir }}/caddy/ansible/deploy.yml"
+      when: (caddy_enabled | default(true) | bool) or ('caddy' in ansible_run_tags)
       tags: [caddy]
 
     # Portainer (BE) server runs where portainer_enabled=true (oracle), the agent where portainer_agent_enabled=true (hetzner); Beszel stays in the repo
@@ -156,6 +162,11 @@
       include_tasks: "{{ apps_dir }}/k3s/ansible/deploy.agent.yml"
       when: (k3s_agent_enabled | default(false) | bool) or ('k3s-agent' in ansible_run_tags) or ('k3s_agent' in ansible_run_tags)
       tags: [k3s-agent, k3s_agent]
+
+    - name: "[ingress] Deploy NGINX Ingress + cert-manager"
+      include_tasks: "{{ apps_dir }}/ingress/ansible/deploy.yml"
+      when: (ingress_enabled | default(false) | bool) or ('ingress' in ansible_run_tags)
+      tags: [ingress]
 
     - name: "[argocd] Deploy Argo CD"
       include_tasks: "{{ apps_dir }}/argocd/ansible/deploy.yml"

@@ -3,6 +3,17 @@ kind: Namespace
 metadata:
   name: argocd
 ---
+# Só VPN: o NGINX Ingress recusa quem não vem da rede do NetBird.
+apiVersion: k8s.nginx.org/v1
+kind: Policy
+metadata:
+  name: vpn-only
+  namespace: argocd
+spec:
+  accessControl:
+    allow:
+      - "{{ vpn_cidr }}"
+---
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
 metadata:
@@ -14,19 +25,27 @@ spec:
   version: "{{ argocd_chart_version }}"
   targetNamespace: argocd
   valuesContent: |-
+    global:
+      domain: "{{ argocd_host }}"
     configs:
       cm:
-        url: http://{{ ansible_facts['wt0']['ipv4']['address'] }}:8080
+        # Sem o admin padrão: só a conta local vinicius (senha da secret ARGOCD_PASSWORD).
+        admin.enabled: "false"
+        accounts.vinicius: login
+      rbac:
+        policy.csv: |
+          g, vinicius, role:admin
       params:
-        # Acesso só pela VPN, sem TLS próprio: o túnel já cifra.
+        # O TLS termina no NGINX Ingress.
         server.insecure: true
-    # Enxuto: sem SSO (Dex) e sem notificações.
-    dex:
-      enabled: false
-    notifications:
-      enabled: false
-    # Rede do host, porta 8080: o NetBird descarta o tráfego da VPN que o host encaminha (NodePort -> pod),
-    # mas aceita o que o host atende direto. No IP público o firewalld não abre a 8080.
+      secret:
+        extra:
+          accounts.vinicius.password: "{{ argocd_password_hash }}"
     server:
-      hostNetwork: true
-      dnsPolicy: ClusterFirstWithHostNet
+      ingress:
+        enabled: true
+        ingressClassName: nginx
+        annotations:
+          cert-manager.io/cluster-issuer: letsencrypt
+          nginx.org/policies: vpn-only
+        tls: true
