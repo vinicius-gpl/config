@@ -1,0 +1,74 @@
+---
+# =========================================================================
+# === SOBRAS (LEFTOVERS) ===
+# =========================================================================
+# Apaga o que apps antigos deixaram no servidor e nenhuma outra etapa de limpeza cobre: pastas em /opt,
+# portas e serviços do firewall público, entradas da zona trusted, interfaces de rede e redes Docker.
+# As listas ficam em configuration/servers/<servidor>/vars.yml (leftovers_*); lista vazia não faz nada.
+
+- name: "[leftovers] Remover pastas de apps antigos em /opt"
+  file:
+    path: "/opt/{{ item }}"
+    state: absent
+  loop: "{{ leftovers_opt_dirs | default([]) }}"
+  tags: [leftovers]
+
+- name: "[leftovers] Fechar portas no firewall público"
+  firewalld:
+    zone: public
+    port: "{{ item }}"
+    permanent: yes
+    immediate: yes
+    state: disabled
+  loop: "{{ leftovers_firewall_ports | default([]) }}"
+  tags: [leftovers]
+
+- name: "[leftovers] Remover serviços do firewall público"
+  firewalld:
+    zone: public
+    service: "{{ item }}"
+    permanent: yes
+    immediate: yes
+    state: disabled
+  loop: "{{ leftovers_firewall_services | default([]) }}"
+  tags: [leftovers]
+
+- name: "[leftovers] Remover origens da zona trusted"
+  firewalld:
+    zone: trusted
+    source: "{{ item }}"
+    permanent: yes
+    immediate: yes
+    state: disabled
+  loop: "{{ leftovers_trusted_sources | default([]) }}"
+  tags: [leftovers]
+
+- name: "[leftovers] Remover interfaces da zona trusted"
+  firewalld:
+    zone: trusted
+    interface: "{{ item }}"
+    permanent: yes
+    immediate: yes
+    state: disabled
+  loop: "{{ leftovers_trusted_interfaces | default([]) }}"
+  tags: [leftovers]
+
+- name: "[leftovers] Apagar interfaces de rede antigas"
+  command: ip link delete {{ item }}
+  register: leftovers_link
+  failed_when:
+    - leftovers_link.rc != 0
+    - "'Cannot find device' not in leftovers_link.stderr"
+  changed_when: leftovers_link.rc == 0
+  loop: "{{ leftovers_interfaces | default([]) }}"
+  tags: [leftovers]
+
+- name: "[leftovers] Apagar redes Docker antigas"
+  command: docker network rm {{ item }}
+  register: leftovers_network
+  failed_when:
+    - leftovers_network.rc != 0
+    - "'not found' not in leftovers_network.stderr"
+  changed_when: leftovers_network.rc == 0
+  loop: "{{ leftovers_docker_networks | default([]) }}"
+  tags: [leftovers]

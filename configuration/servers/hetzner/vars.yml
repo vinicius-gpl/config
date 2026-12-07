@@ -1,23 +1,42 @@
 # Non-secret variables for the hetzner server (codinome nostradamus), loaded by the deploy workflow and,
 # locally, with `-e @configuration/servers/hetzner/vars.yml`.
 
+# Roda só Docker, NetBird (cliente) e Caddy. O cluster (apps/k3s, ingress, argocd, element-call) fica no repo,
+# desligado, para reinstalar depois.
+swarm_enabled: false
+
 # Apps de infra da Hetzner em *.nostradamus.vinicius-gpl.com; acerola.app é só para apps do Acerola.
 server_domain: "nostradamus.vinicius-gpl.com"
 
-# Rede da VPN (NetBird): a Policy vpn-only do NGINX Ingress só libera origem dentro dela.
+# Rede da VPN (NetBird): os sites com `import vpn_only` só aceitam origem dentro dela.
 vpn_cidr: "100.96.0.0/16"
 
-# Sem Swarm e sem Caddy: os apps rodam no k3s, atrás do NGINX Ingress (80/443).
-swarm_enabled: false
-caddy_enabled: false
+# Sites servidos pelo Caddy deste servidor (caminhos relativos a configuration/apps). Nenhum por enquanto.
+caddy_sites: []
 
-# k3s (apps/k3s): o cluster roda aqui com um nó só (control plane, apps e Argo CD).
-# Ingress (apps/ingress): NGINX da F5 + cert-manager (Let's Encrypt pelo DNS da Cloudflare).
-# Argo CD (apps/argocd): https://argo.nostradamus.vinicius-gpl.com, só VPN.
-k3s_server_enabled: true
-ingress_enabled: true
-argocd_enabled: true
-
-# Element Call (apps/element-call): o Argo CD sobe o app; a etapa só cria a Secret e abre as portas do LiveKit.
-# https://elements.nostradamus.vinicius-gpl.com, público.
-element_call_enabled: true
+# Sobras de apps antigos (etapa leftovers do workflow Ansible Clean).
+leftovers_opt_dirs:
+  - acerola-relay
+  - acerola-sync
+  - element-call
+  - element-web
+  - komodo-periphery
+  - postgres
+leftovers_firewall_ports:
+  - 7881/tcp
+  - 8090/tcp
+  - 45876/tcp
+  - 3478/udp
+  - 7824/udp
+  - 50100-50200/udp
+leftovers_firewall_services: []
+leftovers_trusted_sources:
+  - 10.0.0.0/24
+  - 10.42.0.0/16
+  - 10.43.0.0/16
+leftovers_trusted_interfaces:
+  - wg0
+leftovers_interfaces:
+  - wg0
+leftovers_docker_networks:
+  - docker_gwbridge
