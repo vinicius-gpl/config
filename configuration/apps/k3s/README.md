@@ -29,6 +29,10 @@ Desinstalar o k3s: workflow **Ansible Clean**, alvo `k3s` (servidor ou agente).
 
 - `https://argo.nostradamus.vinicius-gpl.com` (só VPN), usuário `vinicius`, senha da secret `ARGOCD_PASSWORD`.
   O `admin` padrão fica desligado.
+- Webhook do GitHub: só `/api/webhook` é público (Ingress mergeable: o minion `argocd-ui` leva a Policy `vpn-only`, o
+  `argocd-webhook` não). No repo `config`, webhook de `push` para `https://argo.nostradamus.vinicius-gpl.com/api/webhook`
+  com o segredo da secret `ARGOCD_WEBHOOK_SECRET`: o Argo atualiza na hora do merge, sem esperar o polling (~3 min).
+- Apps: cada arquivo em `configuration/apps/argocd/apps/` é uma Application, lida pela Application raiz `apps` na `main`.
 - `kubectl` no servidor: `sudo /usr/local/bin/k3s kubectl ...` (o sudo do Rocky não tem `/usr/local/bin` no PATH).
 
 ## Segredos (GitHub)
@@ -37,6 +41,7 @@ Desinstalar o k3s: workflow **Ansible Clean**, alvo `k3s` (servidor ou agente).
 |---|---|---|
 | `K3S_TOKEN` | repositório | token do cluster, o mesmo no servidor e nos agentes |
 | `ARGOCD_PASSWORD` | environments `hetzner` e `oracle` | senha da conta `vinicius` do Argo CD (o Ansible gera o bcrypt) |
+| `ARGOCD_WEBHOOK_SECRET` | environments `hetzner` e `oracle` | segredo do webhook do GitHub (o mesmo no webhook do repo `config`) |
 | `CLOUDFLARE_API_TOKEN` | environments `hetzner` e `oracle` | DNS Write nas zonas `vinicius-gpl.com` e `acerola.app`, para o cert-manager |
 
 ## NodePorts
