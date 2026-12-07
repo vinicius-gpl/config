@@ -1,7 +1,8 @@
 # O que a Application image-updater aplica junto com o chart: a credencial com que ele grava o newTag no
-# acerola-labs/acerola-gitops.
+# acerola-labs/acerola-gitops, o segredo do webhook do GHCR e o Ingress desse webhook.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: argocd
 resources:
   - external-secret.yaml
+  - ingress.yaml

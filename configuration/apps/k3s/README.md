@@ -44,6 +44,10 @@ Desinstalar o k3s: workflow **Ansible Clean**, alvo `k3s` (servidor ou agente).
 - Webhook do GitHub: só `/api/webhook` é público (Ingress mergeable: o minion `argocd-ui` leva a Policy `vpn-only`, o
   `argocd-webhook` não). No repo `config`, webhook de `push` para `https://argo.nostradamus.vinicius-gpl.com/api/webhook`
   com o segredo da secret `ARGOCD_WEBHOOK_SECRET`: o Argo atualiza na hora do merge, sem esperar o polling (~3 min).
+- Image Updater (app à parte, no namespace `argocd`): host próprio `image-updater.nostradamus.vinicius-gpl.com`, público
+  só em `/webhook`. Webhook `package` da org `acerola-labs` para `/webhook?type=ghcr.io`, com o segredo do Vault
+  (`platform/image-updater/webhook`): a imagem nova vira commit na hora, e o polling (~2 min) fica de reserva. Para
+  criar ou trocar: `configuration/clusters/hetzner/image-updater/webhook.ps1`.
 - Apps: cada arquivo em `configuration/apps/argocd/apps/` é uma Application, lida pela Application raiz `apps` na `main`.
 - `kubectl` no servidor: `sudo /usr/local/bin/k3s kubectl ...` (o sudo do Rocky não tem `/usr/local/bin` no PATH).
 

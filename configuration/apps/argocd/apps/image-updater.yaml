@@ -1,6 +1,8 @@
-# Argo CD Image Updater: olha o GHCR e, quando sai um X.Y.Z novo de um app do Acerola, grava o newTag no
-# acerola-labs/acerola-gitops (o ImageUpdater fica lá, em argocd/image-updater.yaml). A credencial do
-# write-back (Secret git-creds) vem do Vault pela segunda fonte.
+# Argo CD Image Updater (app próprio, não faz parte do Argo CD): quando sai um X.Y.Z novo de um app do Acerola
+# no GHCR, grava o newTag no acerola-labs/acerola-gitops (o ImageUpdater fica lá, em argocd/image-updater.yaml).
+# Fica sabendo pelo webhook do GHCR (https://image-updater.nostradamus.vinicius-gpl.com/webhook, evento package
+# da org acerola-labs), e o polling de ~2 min continua de reserva. O Ingress e os segredos (Vault em
+# platform/image-updater/) vêm da segunda fonte, configuration/clusters/hetzner/image-updater.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -18,12 +20,18 @@ spec:
         releaseName: argocd-image-updater
         valuesObject:
           config:
+            # Servidor de webhook na 8082, em HTTP: o TLS termina no NGINX Ingress.
+            webhook.enable: "true"
+            disable-tls: "true"
             registries:
               # Pacotes públicos: sem credencial.
               - name: GitHub Container Registry
                 api_url: https://ghcr.io
                 prefix: ghcr.io
                 ping: no
+          # Service do webhook (porta 8080 → 8082 do container), usado pelo Ingress image-updater-webhook.
+          service:
+            enabled: true
           resources:
             requests:
               cpu: 10m
