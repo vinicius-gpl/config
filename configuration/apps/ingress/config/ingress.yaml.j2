@@ -105,8 +105,11 @@ spec:
         setAsDefaultIngress: true
       service:
         create: false
-      # Com hostNetwork, a porta do container é a do host: 80/443, ou outra enquanto o Caddy ainda tem
-      # 80/443 (ingress_http_port/ingress_https_port no vars.yml do servidor).
+      # Porta em que o NGINX escuta (com hostNetwork, é a do host): 80/443, ou outra enquanto o Caddy ainda
+      # tem 80/443 (ingress_http_port/ingress_https_port no vars.yml do servidor). O containerPort só declara
+      # a porta no pod; quem muda o listen são os defaultHTTP(S)ListenerPort.
+      defaultHTTPListenerPort: {{ ingress_http_port }}
+      defaultHTTPSListenerPort: {{ ingress_https_port }}
       containerPort:
         http: {{ ingress_http_port }}
         https: {{ ingress_https_port }}
