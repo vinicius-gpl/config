@@ -8,6 +8,40 @@ kind: Namespace
 metadata:
   name: nginx-ingress
 ---
+# Rede de segurança: container sem limits ganha 256Mi, e nenhum passa de 1Gi.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: limits
+  namespace: cert-manager
+spec:
+  limits:
+    - type: Container
+      default:
+        memory: 256Mi
+      defaultRequest:
+        cpu: 10m
+        memory: 64Mi
+      max:
+        memory: 1Gi
+---
+# Rede de segurança: container sem limits ganha 256Mi, e nenhum passa de 1Gi.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: limits
+  namespace: nginx-ingress
+spec:
+  limits:
+    - type: Container
+      default:
+        memory: 256Mi
+      defaultRequest:
+        cpu: 10m
+        memory: 64Mi
+      max:
+        memory: 1Gi
+---
 # cert-manager: emite os certificados do Let's Encrypt pelo desafio DNS da Cloudflare.
 apiVersion: helm.cattle.io/v1
 kind: HelmChart
@@ -22,6 +56,26 @@ spec:
   valuesContent: |-
     crds:
       enabled: true
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
+    webhook:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 24Mi
+        limits:
+          memory: 64Mi
+    cainjector:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 48Mi
+        limits:
+          memory: 128Mi
 ---
 # NGINX Ingress Controller da F5: entrada HTTP/HTTPS do cluster nas portas 80/443 do host, com o IP real
 # do cliente (rede do host), o que a Policy de access control precisa para liberar só a VPN.
@@ -39,6 +93,12 @@ spec:
     controller:
       kind: daemonset
       hostNetwork: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 96Mi
+        limits:
+          memory: 256Mi
       dnsPolicy: ClusterFirstWithHostNet
       ingressClass:
         name: nginx

@@ -3,6 +3,23 @@ kind: Namespace
 metadata:
   name: argocd
 ---
+# Rede de segurança: container sem limits ganha 256Mi, e nenhum passa de 1Gi.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: limits
+  namespace: argocd
+spec:
+  limits:
+    - type: Container
+      default:
+        memory: 256Mi
+      defaultRequest:
+        cpu: 10m
+        memory: 64Mi
+      max:
+        memory: 1Gi
+---
 # Só VPN: o NGINX Ingress recusa quem não vem da rede do NetBird.
 apiVersion: k8s.nginx.org/v1
 kind: Policy
@@ -47,6 +64,45 @@ spec:
     server:
       ingress:
         enabled: false
+      resources:
+        requests:
+          cpu: 20m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
+    # 4 GB no servidor: sem Dex (login é a conta local) e sem notifications, e cada peça com limite.
+    dex:
+      enabled: false
+    notifications:
+      enabled: false
+    controller:
+      resources:
+        requests:
+          cpu: 50m
+          memory: 192Mi
+        limits:
+          memory: 512Mi
+    repoServer:
+      resources:
+        requests:
+          cpu: 20m
+          memory: 96Mi
+        limits:
+          memory: 384Mi
+    redis:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
+    applicationSet:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 128Mi
 ---
 # Ingress mergeable (NGINX da F5): o master só leva o host e o TLS; cada minion leva uma rota e a sua Policy.
 apiVersion: networking.k8s.io/v1
