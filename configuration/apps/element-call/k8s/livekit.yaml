@@ -46,6 +46,8 @@ spec:
     spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
+      # Sem as variáveis dos Services: o Service livekit viraria LIVEKIT_PORT=tcp://..., que o LiveKit lê como porta.
+      enableServiceLinks: false
       containers:
         - name: livekit
           image: livekit/livekit-server:v1.13.10
