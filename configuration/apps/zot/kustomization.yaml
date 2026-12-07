@@ -1,0 +1,15 @@
+# zot em qualquer cluster k8s/k3s: `kubectl apply -k configuration/apps/zot` ou uma Application do Argo com
+# path configuration/apps/zot. O ConfigMap sai do mesmo config/config.json do compose.
+# O htpasswd fica na Secret zot-htpasswd, criada fora do git (ver README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: zot
+resources:
+  - k8s/namespace.yaml
+  - k8s/statefulset.yaml
+  - k8s/service.yaml
+  - k8s/ingress.yaml
+configMapGenerator:
+  - name: zot-config
+    files:
+      - config.json=config/config.json
