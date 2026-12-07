@@ -61,15 +61,35 @@
   when: ansible_os_family == 'RedHat' and (docker_check.rc != 0 or 'base' in ansible_run_tags or 'all' in ansible_run_tags)
   tags: [base, always]
 
-- name: "[base] Iniciar e habilitar Docker e Firewalld (RedHat)"
+- name: "[base] Iniciar e habilitar Firewalld (RedHat)"
   systemd:
-    name: "{{ item }}"
+    name: firewalld
     state: started
     enabled: yes
-  loop:
-    - docker
-    - firewalld
   when: ansible_os_family == 'RedHat'
+  tags: [base, always]
+
+# docker_enabled=false (vars.yml do servidor) onde nada roda no Docker, como o hetzner, que só tem o k3s
+# (com o containerd próprio): o Docker fica instalado, mas parado e desabilitado, e não gasta RAM.
+- name: "[base] Iniciar e habilitar Docker (RedHat)"
+  systemd:
+    name: docker
+    state: started
+    enabled: yes
+  when: ansible_os_family == 'RedHat' and (docker_enabled | default(true) | bool)
+  tags: [base, always]
+
+- name: "[base] Parar e desabilitar Docker (docker_enabled=false)"
+  systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: no
+  loop:
+    # O socket religa o Docker na primeira chamada à API se ficar ativo.
+    - docker.socket
+    - docker.service
+  failed_when: false
+  when: not (docker_enabled | default(true) | bool)
   tags: [base, always]
 
 - name: "[base] Instalar dependências e Docker (Família Debian: Ubuntu/Debian)"
@@ -121,6 +141,7 @@
         name: docker
         state: started
         enabled: yes
+      when: docker_enabled | default(true) | bool
   when: ansible_os_family == 'Debian' and (docker_check.rc != 0 or 'base' in ansible_run_tags or 'all' in ansible_run_tags)
   tags: [base, always]
 
@@ -145,6 +166,7 @@
     path: /var/run/docker.sock
     state: present
     timeout: 20
+  when: docker_enabled | default(true) | bool
   tags: [base, proxy, always]
 
 - name: "[base] Criar rede Docker compartilhada (proxy)"
@@ -154,4 +176,5 @@
     - proxy_net.rc != 0
     - '"already exists" not in proxy_net.stderr'
   changed_when: proxy_net.rc == 0
+  when: docker_enabled | default(true) | bool
   tags: [base, proxy, always]

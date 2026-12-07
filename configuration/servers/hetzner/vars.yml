@@ -7,6 +7,9 @@ k3s_server_enabled: true
 ingress_enabled: true
 argocd_enabled: true
 
+# Nada roda no Docker aqui (o k3s tem o containerd próprio): ele fica instalado, mas parado e desabilitado.
+docker_enabled: false
+
 # O NGINX Ingress do k3s fica com 80/443. O Caddy daqui não serve nada: a etapa caddy só o mantém parado
 # (não removido). Os painéis só pela VPN (Policy vpn-only) e os apps públicos, tudo sem porta.
 caddy_enabled: false
