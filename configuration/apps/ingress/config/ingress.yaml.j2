@@ -45,6 +45,11 @@ spec:
         setAsDefaultIngress: true
       service:
         create: false
+      # Sem Service LoadBalancer, o endereço do status dos Ingress vem daqui. Sem ele o status fica vazio e o
+      # Argo CD considera o Ingress sempre Progressing (o sync automático fica preso esperando).
+      config:
+        entries:
+          external-status-address: "{{ ansible_default_ipv4.address }}"
 ---
 # Token da Cloudflare (secret CLOUDFLARE_API_TOKEN): DNS Write nas zonas vinicius-gpl.com e acerola.app.
 apiVersion: v1
