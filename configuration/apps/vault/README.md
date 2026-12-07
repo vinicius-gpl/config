@@ -75,7 +75,8 @@ Um caminho por peça, sempre `secret/<grupo>/<app>/<peça>`: o grupo `platform` 
 | Caminho | Chaves | Quem usa |
 |---|---|---|
 | `secret/platform/zot/htpasswd` | `htpasswd` | zot (login do push e da UI) |
-| `secret/platform/argocd/image-updater` | `username`, `password` (token fine-grained com escrita só no `acerola-gitops`) | Image Updater |
+| `secret/platform/image-updater/git` | `username`, `password` (token fine-grained com escrita só no `acerola-gitops`) | Image Updater (commit do `newTag`) |
+| `secret/platform/image-updater/webhook` | `GHCR_WEBHOOK_SECRET` (o mesmo do webhook `package` da org `acerola-labs`) | Image Updater (webhook do GHCR) |
 | `secret/platform/vault/backup` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `BACKUP_BUCKET` | snapshot do Vault |
 | `secret/acerola/*` | ver o README do `acerola-labs/acerola-gitops` | apps do Acerola |
 
