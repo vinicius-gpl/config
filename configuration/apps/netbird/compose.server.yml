@@ -1,0 +1,59 @@
+# Servidor do NetBird (a VPN) na Oracle, subido pelo Ansible (etapa netbird) em /opt/netbird.
+# Mesmas imagens, nomes de container e config que o Komodo usava: a troca é só de quem sobe.
+#
+# - netbird-server: management, signal, relay e STUN, na rede do host (escuta na 8081, que o Caddy
+#   publica em netbird.vinicius-gpl.com, e na 3478/udp, direto no host). Os segredos ficam em
+#   config.yaml (0600), escrito pelo Ansible.
+# - netbird-dashboard: o painel, na rede proxy, atrás do Caddy.
+#
+# Um deploy quebrado aqui derruba a VPN: o conserto é por SSH no IP público.
+name: netbird
+
+networks:
+  proxy:
+    external: true
+
+services:
+  netbird-server:
+    image: netbirdio/netbird-server:0.80.0
+    container_name: netbird-server
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config", "/etc/netbird/config.yaml"]
+    environment:
+      - NETBIRD_CONFIG=/etc/netbird/config.yaml
+    volumes:
+      - ./config.yaml:/etc/netbird/config.yaml
+      - ./data:/var/lib/netbird
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "2"
+
+  netbird-dashboard:
+    image: netbirdio/dashboard:v2.94.0
+    container_name: netbird-dashboard
+    restart: unless-stopped
+    depends_on:
+      - netbird-server
+    environment:
+      - NETBIRD_MGMT_API_ENDPOINT=https://netbird.vinicius-gpl.com
+      - NETBIRD_MGMT_GRPC_API_ENDPOINT=https://netbird.vinicius-gpl.com
+      - AUTH_AUDIENCE=netbird-dashboard
+      - AUTH_CLIENT_ID=netbird-dashboard
+      - AUTH_CLIENT_SECRET=
+      - AUTH_AUTHORITY=https://netbird.vinicius-gpl.com/oauth2
+      - USE_AUTH0=false
+      - AUTH_SUPPORTED_SCOPES=openid profile email groups
+      - AUTH_REDIRECT_URI=/nb-auth
+      - AUTH_SILENT_REDIRECT_URI=/nb-silent-auth
+      - NGINX_SSL_PORT=443
+      - LETSENCRYPT_DOMAIN=none
+    networks:
+      - proxy
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "2"

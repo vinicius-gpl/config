@@ -60,7 +60,27 @@
         - metrics-server
       selinux: true
       write-kubeconfig-mode: "0600"
+      # Secrets criptografados no banco do k3s (AES-CBC, chave em /var/lib/rancher/k3s/server/cred).
+      secrets-encryption: true
+      kubelet-arg:
+        - "system-reserved={{ k3s_system_reserved }}"
+        - "kube-reserved={{ k3s_kube_reserved }}"
+        - "eviction-hard={{ k3s_eviction_hard }}"
   register: k3s_server_config
+  tags: [k3s]
+
+# O containerd tenta o zot primeiro e, se ele não responder (ex.: antes de o Argo subir o zot), vai direto ao
+# GHCR. O caminho da imagem não muda: ghcr.io/acerola-labs/<app> vira acerola-labs/<app> no zot.
+- name: "[k3s] Gravar o registries.yaml (pull do ghcr.io pelo zot)"
+  copy:
+    dest: /etc/rancher/k3s/registries.yaml
+    mode: '0644'
+    content: |
+      mirrors:
+        ghcr.io:
+          endpoint:
+            - "http://{{ k3s_node_ip }}:{{ zot_mirror_node_port }}"
+  register: k3s_registries
   tags: [k3s]
 
 - name: "[k3s] Instalar o k3s server ({{ k3s_version }})"
@@ -69,11 +89,11 @@
     creates: /usr/local/bin/k3s-uninstall.sh
   tags: [k3s]
 
-- name: "[k3s] Reiniciar o k3s se a configuração mudou"
+- name: "[k3s] Reiniciar o k3s se a configuração ou o registries.yaml mudou"
   systemd:
     name: k3s
     state: restarted
-  when: k3s_server_config.changed
+  when: k3s_server_config.changed or k3s_registries.changed
   tags: [k3s]
 
 - name: "[k3s] Garantir o k3s ativo"

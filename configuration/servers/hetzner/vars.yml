@@ -1,9 +1,18 @@
 # Non-secret variables for the hetzner server (codinome nostradamus), loaded by the deploy workflow and,
 # locally, with `-e @configuration/servers/hetzner/vars.yml`.
 
-# Roda só Docker, NetBird (cliente) e Caddy. O cluster (apps/k3s, ingress, argocd, element-call) fica no repo,
-# desligado, para reinstalar depois.
-swarm_enabled: false
+# Roda o k3s (apps/k3s, ingress, argocd) com a plataforma e os apps do Acerola pelo Argo CD. O Caddy fica
+# até o corte, quando caddy_enabled vira false e o NGINX Ingress assume 80/443.
+
+k3s_server_enabled: true
+ingress_enabled: true
+argocd_enabled: true
+
+# Até o corte o Caddy segue com 80/443, e o NGINX Ingress responde em 8080/8443, só pela VPN (o firewalld
+# público não abre essas portas): teste com `curl -H 'Host: <app>' http://100.96.151.221:8080`. No corte:
+# 80/443 aqui e caddy_enabled: false.
+ingress_http_port: 8080
+ingress_https_port: 8443
 
 # Apps de infra da Hetzner em *.nostradamus.vinicius-gpl.com; acerola.app é só para apps do Acerola.
 server_domain: "nostradamus.vinicius-gpl.com"
@@ -30,10 +39,9 @@ leftovers_firewall_ports:
   - 7824/udp
   - 50100-50200/udp
 leftovers_firewall_services: []
+# 10.42.0.0/16 e 10.43.0.0/16 (pods e serviços do k3s) ficam: o k3s precisa delas na zona trusted.
 leftovers_trusted_sources:
   - 10.0.0.0/24
-  - 10.42.0.0/16
-  - 10.43.0.0/16
 leftovers_trusted_interfaces:
   - wg0
 leftovers_interfaces:

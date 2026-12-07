@@ -21,6 +21,10 @@ O `register-user` (Job `PostSync` do Argo CD) cria a conta `vinicius` depois de 
 
 ## Deploy
 
+> **Fora da fase 1.** A Application está guardada em [`argocd-application.yaml`](argocd-application.yaml), fora
+> de `configuration/apps/argocd/apps/`, então o Argo não sobe o Element Call. Para voltar, mova o arquivo
+> de volta para lá (e rode a etapa `element-call` do Ansible).
+
 1. **Argo CD**: a Application `element-call` (`configuration/apps/argocd/apps/element-call.yaml`) acompanha a
    `main`, com sync automático. Mudou `k8s/` e chegou na `main`, o Argo aplica.
 2. **Ansible**, etapa `element-call` (workflow Ansible Deploy, servidor `hetzner`): cria a Secret

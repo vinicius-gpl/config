@@ -1,0 +1,24 @@
+# Zot: espelho do GHCR para o pull do cluster (NodePort 30500 no IP da VPN) e registry com login em
+# registry.nostradamus.vinicius-gpl.com. Base em apps/zot, o que é deste cluster em clusters/hetzner/zot.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: zot
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/vinicius-gpl/config.git
+    targetRevision: main
+    path: configuration/clusters/hetzner/zot
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: zot
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

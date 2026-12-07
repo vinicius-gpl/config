@@ -1,0 +1,5 @@
+# LimitRange que cada namespace da plataforma inclui (o namespace vem do kustomization de quem inclui).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - limit-range.yaml

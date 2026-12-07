@@ -4,13 +4,14 @@
 # -----------------------------------------------------------------------------
 #  Rode assim (ele pergunta a senha do root ao subir):
 #
-#      cd configuration/linux/rocky/ansible
-#      ansible-playbook -i hosts.yml host_init.yml
+#      ansible-playbook -i configuration/servers/<servidor>/inventory.yml \
+#        configuration/ansible/host_init.yml
 #
-#  Depois que ele terminar, o acesso é por chave e o setup_server.yml entra
-#  normal, sem pedir nada:
+#  Depois que ele terminar, o acesso é por chave e o deploy entra normal, sem
+#  pedir nada (ou pelo workflow Ansible Deploy):
 #
-#      ansible-playbook -i hosts.yml setup_server.yml
+#      ansible-playbook -i configuration/servers/<servidor>/inventory.yml \
+#        configuration/ansible/deploy.yml -e @configuration/servers/<servidor>/vars.yml
 #
 #  PRÉ-REQUISITO: o Ansible precisa do sshpass para autenticar por senha.
 #      Fedora/Rocky : sudo dnf install sshpass

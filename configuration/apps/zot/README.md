@@ -11,6 +11,19 @@ fixada é a estável anterior à mais nova, já com um mês no ar.
 - Escuta HTTP na porta 5000. O TLS fica com quem está na frente: Caddy no servidor, Ingress no cluster.
 - Push e pull só com login (htpasswd). UI web e busca ligadas, scrub diário e métricas em `/metrics`.
 
+## Espelho do GHCR
+
+Além de registry com login, o zot é o espelho das imagens do Acerola (extensão `sync` no `config.json`):
+
+- **Sob demanda:** quando alguém pede `acerola-labs/<app>` e a tag ainda não está aqui, o zot busca no
+  `ghcr.io` na hora (`onDemand`) e guarda. A cada 6 h ele também busca as tags novas (`pollInterval`), então a
+  maioria dos pulls já encontra a imagem pronta.
+- **Leitura sem login, só do espelho:** `acerola-labs/**` aceita pull anônimo, porque as imagens são públicas
+  no GHCR. Todo o resto continua com login.
+- **No k3s:** o containerd puxa `ghcr.io/…` pelo zot (`registries.yaml` do `apps/k3s`, NodePort 30500 no IP
+  da VPN, em `configuration/clusters/hetzner/zot`). Se o zot cair, ele vai direto ao GHCR.
+- **No cluster, o htpasswd vem do Vault** (`secret/platform/zot`), pelo External Secrets.
+
 ## Senha (htpasswd, fora do git)
 
 Gerar o arquivo (bcrypt):
