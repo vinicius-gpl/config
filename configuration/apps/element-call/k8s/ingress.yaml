@@ -1,0 +1,65 @@
+# Público (sem a Policy vpn-only): quem é de fora entra na chamada pelo link.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: element-call
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    # /livekit/jwt/* e /livekit/sfu/* chegam sem o prefixo, como o Caddy fazia com handle_path.
+    nginx.org/rewrites: "serviceName=lk-jwt rewrite=/;serviceName=livekit rewrite=/"
+    nginx.org/websocket-services: "livekit"
+    nginx.org/proxy-read-timeout: "3600s"
+    nginx.org/proxy-send-timeout: "3600s"
+    nginx.org/client-max-body-size: "50m"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - elements.nostradamus.vinicius-gpl.com
+      secretName: element-call-tls
+  rules:
+    - host: elements.nostradamus.vinicius-gpl.com
+      http:
+        paths:
+          - path: /_matrix
+            pathType: Prefix
+            backend:
+              service:
+                name: synapse
+                port:
+                  name: http
+          - path: /_synapse/client
+            pathType: Prefix
+            backend:
+              service:
+                name: synapse
+                port:
+                  name: http
+          - path: /.well-known/matrix
+            pathType: Prefix
+            backend:
+              service:
+                name: synapse
+                port:
+                  name: http
+          - path: /livekit/jwt/
+            pathType: Prefix
+            backend:
+              service:
+                name: lk-jwt
+                port:
+                  name: http
+          - path: /livekit/sfu/
+            pathType: Prefix
+            backend:
+              service:
+                name: livekit
+                port:
+                  name: signal
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: element-call
+                port:
+                  name: http

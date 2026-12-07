@@ -49,3 +49,24 @@ spec:
           cert-manager.io/cluster-issuer: letsencrypt
           nginx.org/policies: vpn-only
         tls: true
+---
+# App of apps: cada arquivo em configuration/apps/argocd/apps/ (na main) é uma Application do cluster.
+# A CRD Application só existe depois do chart; o k3s reaplica este manifesto até ela existir.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: apps
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/vinicius-gpl/config.git
+    targetRevision: main
+    path: configuration/apps/argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
