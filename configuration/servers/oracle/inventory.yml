@@ -8,8 +8,3 @@ all:
           ansible_ssh_forward_agent: true
           domain: seusite.com
           email: seu_email@dominio.com
-          komodo_admin_password: SENHA_FORTE_DO_KOMODO
-          komodo_db_password: GERE_HEX_32
-          komodo_jwt_secret: GERE_HEX_32
-          komodo_webhook_secret: GERE_HEX_32
-          komodo_onboarding_key: ""

@@ -21,14 +21,6 @@
     element_domain: "vinicius-gpl.com"
     monitoring_path: "/opt/monitoring"
     postgres_path: "/opt/postgres"
-    komodo_path: "/opt/komodo"
-    komodo_periphery_path: "/opt/komodo-periphery"
-    komodo_version: "2.3.3"
-    komodo_mongo_version: "8.0"
-    # Por onde os agentes chegam no Core (Caddy da Oracle, só VPN). A Oracle usa o container direto (vars.yml).
-    komodo_core_address: "wss://komodo.vinicius-gpl.com"
-    # Swarm overlay network where Caddy reaches the Komodo stacks
-    swarm_edge_network: "edge"
     netbird_proxy_token: ""
     netbird_proxy_domain: ""
     netbird_proxy_address: ""
@@ -59,14 +51,6 @@
       tags: [base, proxy, always]
 
     # -------------------------------------------------------------------------
-    # Swarm: one single-node Swarm per server (swarm_enabled in servers/<name>/vars.yml)
-    # -------------------------------------------------------------------------
-    - name: "[swarm] Docker Swarm e rede edge"
-      include_tasks: "{{ apps_dir }}/swarm/ansible/deploy.yml"
-      when: (swarm_enabled | default(false) | bool) or ('swarm' in ansible_run_tags)
-      tags: [swarm]
-
-    # -------------------------------------------------------------------------
     # Apps e Serviços
     # -------------------------------------------------------------------------
     # Off by default (NetBird replaced it): runs only by tag or with wireguard_enabled=true.
@@ -91,7 +75,7 @@
       tags: [caddy]
 
     # Portainer (BE) server runs where portainer_enabled=true (oracle), the agent where portainer_agent_enabled=true (hetzner); Beszel stays in the repo
-    # but is off by default (Komodo replaced it): runs only by tag or with <app>_enabled=true.
+    # but is off by default: runs only by tag or with <app>_enabled=true.
     - name: "[portainer] Deploy Portainer Server"
       include_tasks: "{{ apps_dir }}/portainer/ansible/deploy.yml"
       when: (portainer_enabled | default(false) | bool) or ('portainer' in ansible_run_tags)
@@ -186,7 +170,8 @@
       when: (monitoring_enabled | default(false) | bool) or (grafana_enabled | default(false) | bool) or (['grafana', 'monitoring'] | intersect(ansible_run_tags) | length > 0)
       tags: [grafana, monitoring]
 
-    # The container is a Komodo Deployment (apps/postgres); this step prepares what it mounts.
+    # O container postgres do hetzner era um Deployment do Komodo e segue de pé, sem dono, até o banco do
+    # sync ir para o cluster (acerola-gitops); esta etapa só prepara o que ele monta.
     - name: "[postgres] Preparar o Postgres dos apps (scripts, backup)"
       include_tasks: "{{ apps_dir }}/postgres/ansible/deploy.yml"
       when: (postgres_enabled | default(false) | bool) or ('postgres' in ansible_run_tags)
@@ -220,15 +205,6 @@
       when: (element_call_enabled | default(false) | bool) or ('element-call' in ansible_run_tags) or ('element_call' in ansible_run_tags)
       tags: [element-call, element_call]
 
-    - name: "[komodo] Deploy Komodo Core (painel)"
-      include_tasks: "{{ apps_dir }}/komodo/ansible/deploy.core.yml"
-      when: (komodo_enabled is defined and komodo_enabled | bool) or ('komodo' in ansible_run_tags)
-      tags: [komodo]
-
-    - name: "[komodo-periphery] Deploy Komodo Periphery (agente)"
-      include_tasks: "{{ apps_dir }}/komodo/ansible/deploy.periphery.yml"
-      when: (komodo_periphery_enabled is defined and komodo_periphery_enabled | bool) or ('komodo-periphery' in ansible_run_tags) or ('komodo_periphery' in ansible_run_tags)
-      tags: [komodo-periphery, komodo_periphery]
 
   handlers:
     - name: Restart cockpit

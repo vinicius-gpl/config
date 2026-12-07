@@ -2,7 +2,7 @@
 # =========================================================================
 # === POSTGRES (shared database of the server's apps) ===
 # =========================================================================
-# The container is the Komodo Deployment `postgres` (apps/postgres/.komodo/komodo.toml); Ansible
+# The container `postgres` was a Komodo Deployment and stays up, ownerless, until the sync database moves to the cluster; Ansible
 # only prepares what it mounts (/opt/postgres/init), the daily backup and, when the container is
 # already up, creates the database and user of any app added since.
 
@@ -35,7 +35,7 @@
       15 4 * * * root docker exec postgres pg_dumpall -U postgres --clean --if-exists | gzip > {{ postgres_path | default('/opt/postgres') }}/backups/$(date +\%F).sql.gz && find {{ postgres_path | default('/opt/postgres') }}/backups -name '*.sql.gz' -mtime +14 -delete
   tags: [postgres]
 
-- name: "[postgres] Criar banco e usuário dos apps novos (se o Komodo já subiu o container)"
+- name: "[postgres] Criar banco e usuário dos apps novos (se o container existir)"
   command: docker exec postgres sh /docker-entrypoint-initdb.d/10-apps.sh
   register: postgres_init
   changed_when: false

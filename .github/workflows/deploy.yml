@@ -20,7 +20,6 @@ on:
         options:
           - all
           - base
-          - swarm
           - wireguard
           - caddy
           - portainer
@@ -42,8 +41,6 @@ on:
           - alloy
           - grafana
           - postgres
-          - komodo
-          - komodo-periphery
           - k3s
           - k3s-agent
           - ingress

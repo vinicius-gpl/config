@@ -1,9 +1,8 @@
 # Non-secret variables for the hetzner server (codinome nostradamus), loaded by the deploy workflow and,
 # locally, with `-e @configuration/servers/hetzner/vars.yml`.
 
-# Roda só Docker, NetBird (cliente) e Caddy. O cluster (apps/k3s, ingress, argocd, element-call) fica no repo,
-# desligado, para reinstalar depois.
-swarm_enabled: false
+# Roda o k3s (apps/k3s, ingress, argocd) com a plataforma e os apps do Acerola pelo Argo CD. O Caddy fica
+# até o corte, quando caddy_enabled vira false e o NGINX Ingress assume 80/443.
 
 # Apps de infra da Hetzner em *.nostradamus.vinicius-gpl.com; acerola.app é só para apps do Acerola.
 server_domain: "nostradamus.vinicius-gpl.com"
