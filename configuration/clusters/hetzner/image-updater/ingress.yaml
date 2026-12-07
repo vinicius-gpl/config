@@ -1,0 +1,25 @@
+# Webhook do GHCR: host próprio do Image Updater, público só em /webhook (não há mais nada exposto). O GitHub
+# chega pelo DNS público (registro A na Cloudflare); o Image Updater confere a assinatura.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: image-updater-webhook
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - image-updater.nostradamus.vinicius-gpl.com
+      secretName: image-updater-tls
+  rules:
+    - host: image-updater.nostradamus.vinicius-gpl.com
+      http:
+        paths:
+          - path: /webhook
+            pathType: Exact
+            backend:
+              service:
+                name: argocd-image-updater
+                port:
+                  number: 8080
