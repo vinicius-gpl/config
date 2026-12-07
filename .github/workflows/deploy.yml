@@ -187,6 +187,7 @@ jobs:
           K3S_TOKEN: ${{ secrets.K3S_TOKEN }}
           ARGOCD_PASSWORD: ${{ secrets.ARGOCD_PASSWORD }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ELEMENT_CALL_PASSWORD: ${{ secrets.ELEMENT_CALL_PASSWORD }}
           HETZNER_BECOME_PASS: ${{ secrets.HETZNER_ANSIBLE_BECOME_PASSWORD || secrets.FEDORA_ANSIBLE_BECOME_PASSWORD }}
           ORACLE_BECOME_PASS: ${{ secrets.ORACLE_ANSIBLE_BECOME_PASSWORD || secrets.ROCKY_ANSIBLE_BECOME_PASSWORD }}
         run: |
@@ -221,9 +222,10 @@ jobs:
             EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/become.json"
           fi
 
-          # Secrets do cluster: token do k3s (apps/k3s), senha do Argo CD (apps/argocd) e token da Cloudflare (apps/ingress).
+          # Secrets do cluster: token do k3s (apps/k3s), senha do Argo CD (apps/argocd), token da Cloudflare (apps/ingress)
+          # e senha da conta vinicius do Element Call (apps/element-call).
           umask 077
-          python3 -c 'import json, os; json.dump({k: os.environ[e] for k, e in (("k3s_token", "K3S_TOKEN"), ("argocd_password", "ARGOCD_PASSWORD"), ("cloudflare_api_token", "CLOUDFLARE_API_TOKEN")) if os.environ.get(e)}, open("/tmp/k3s.json", "w"))'
+          python3 -c 'import json, os; json.dump({k: os.environ[e] for k, e in (("k3s_token", "K3S_TOKEN"), ("argocd_password", "ARGOCD_PASSWORD"), ("cloudflare_api_token", "CLOUDFLARE_API_TOKEN"), ("element_call_password", "ELEMENT_CALL_PASSWORD")) if os.environ.get(e)}, open("/tmp/k3s.json", "w"))'
           EXTRA_VARS="$EXTRA_VARS --extra-vars @/tmp/k3s.json"
           trap 'rm -f /tmp/become.json /tmp/k3s.json' EXIT
 

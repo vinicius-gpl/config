@@ -1,0 +1,56 @@
+# lk-jwt-service: confere o login no Synapse e entrega o token da chamada no LiveKit.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lk-jwt
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: lk-jwt
+  template:
+    metadata:
+      labels:
+        app: lk-jwt
+    spec:
+      containers:
+        - name: lk-jwt
+          image: ghcr.io/element-hq/lk-jwt-service:0.9.0
+          env:
+            - name: LIVEKIT_JWT_BIND
+              value: ":8080"
+            - name: LIVEKIT_URL
+              value: "wss://elements.nostradamus.vinicius-gpl.com/livekit/sfu"
+            - name: LIVEKIT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: element-call-secrets
+                  key: livekit-key
+            - name: LIVEKIT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: element-call-secrets
+                  key: livekit-secret
+            - name: LIVEKIT_FULL_ACCESS_HOMESERVERS
+              value: "elements.nostradamus.vinicius-gpl.com"
+            # Fala com o Synapse pela rede do cluster, sem sair pelo IP público.
+            - name: LIVEKIT_CS_API_URL_OVERRIDES
+              value: "elements.nostradamus.vinicius-gpl.com=http://synapse.element-call.svc:8008"
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            limits:
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: lk-jwt
+spec:
+  selector:
+    app: lk-jwt
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

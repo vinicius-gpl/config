@@ -1,0 +1,34 @@
+# Cria (ou mantém) a conta vinicius no Synapse depois de cada sync do Argo CD. A senha vem da Secret
+# element-call-secrets (secret ELEMENT_CALL_PASSWORD do GitHub, gravada pelo Ansible).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: register-user
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 6
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: register
+          image: matrixdotorg/synapse:v1.163.0
+          command: ["/bin/sh", "-c"]
+          args:
+            - >-
+              out=$(register_new_matrix_user -u vinicius -p "$PASSWORD" -a -k "$SHARED_SECRET"
+              http://synapse.element-call.svc:8008 2>&1); rc=$?; echo "$out";
+              [ $rc -eq 0 ] || echo "$out" | grep -q "User ID already taken"
+          env:
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: element-call-secrets
+                  key: user-password
+            - name: SHARED_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: element-call-secrets
+                  key: registration-shared-secret

@@ -45,6 +45,7 @@
     cert_manager_chart_version: "v1.21.3"
     nginx_ingress_chart_version: "2.9.1"
     cloudflare_api_token: ""
+    element_call_password: ""
 
   tasks:
     # -------------------------------------------------------------------------
@@ -130,11 +131,6 @@
       when: (sure_enabled is defined and sure_enabled | bool) or ('sure' in ansible_run_tags)
       tags: [sure]
 
-    - name: "[element-call] Deploy Element Call (MatrixRTC + LiveKit)"
-      include_tasks: "{{ apps_dir }}/element-call/ansible/deploy.yml"
-      when: (element_call_enabled is defined and element_call_enabled | bool) or ('element-call' in ansible_run_tags) or ('element_call' in ansible_run_tags)
-      tags: [element-call, element_call]
-
     - name: "[element-web] Deploy Element Web (Chat & Messaging Client)"
       include_tasks: "{{ apps_dir }}/element-web/ansible/deploy.yml"
       when: (element_web_enabled is defined and element_web_enabled | bool) or ('element-web' in ansible_run_tags) or ('element_web' in ansible_run_tags)
@@ -172,6 +168,12 @@
       include_tasks: "{{ apps_dir }}/argocd/ansible/deploy.yml"
       when: (argocd_enabled | default(false) | bool) or ('argocd' in ansible_run_tags)
       tags: [argocd]
+
+    # Segredos e firewall do Element Call; o app em si é do Argo CD (apps/argocd/apps/element-call.yaml).
+    - name: "[element-call] Element Call: Secret e portas do LiveKit"
+      include_tasks: "{{ apps_dir }}/element-call/ansible/deploy.yml"
+      when: (element_call_enabled | default(false) | bool) or ('element-call' in ansible_run_tags) or ('element_call' in ansible_run_tags)
+      tags: [element-call, element_call]
 
     - name: "[komodo] Deploy Komodo Core (painel)"
       include_tasks: "{{ apps_dir }}/komodo/ansible/deploy.core.yml"
