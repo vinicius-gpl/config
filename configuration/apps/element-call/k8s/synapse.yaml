@@ -1,0 +1,173 @@
+# Synapse: guarda as contas e as salas que o Element Call usa. Sem federação e sem o chat (Element Web).
+# Os segredos (registration_shared_secret, macaroon_secret_key, form_secret) vêm da Secret element-call-secrets,
+# num segundo arquivo de config que o Synapse junta a este.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: synapse
+data:
+  homeserver.yaml: |
+    server_name: "elements.nostradamus.vinicius-gpl.com"
+    public_baseurl: "https://elements.nostradamus.vinicius-gpl.com/"
+
+    pid_file: /data/homeserver.pid
+    media_store_path: /data/media_store
+    signing_key_path: /data/signing.key
+    report_stats: false
+
+    # Sem federação pública.
+    federation_domain_whitelist: []
+    trusted_key_servers: []
+    suppress_key_server_warning: true
+
+    # O Element Call v0.28 cria salas com power_levels que a versão 12 recusa; a 11 é compatível.
+    default_room_version: "11"
+
+    listeners:
+      - port: 8008
+        tls: false
+        type: http
+        x_forwarded: true
+        resources:
+          - names: [client, federation, openid]
+            compress: false
+
+    database:
+      name: sqlite3
+      args:
+        database: /data/homeserver.db
+        cp_min: 1
+        cp_max: 1
+
+    # Convidados: entram pelo link criando a conta na própria tela, sem verificação.
+    enable_registration: true
+    enable_registration_without_verification: true
+
+    # O Synapse responde o .well-known (o Ingress manda /.well-known/matrix para ele).
+    serve_server_wellknown: true
+    serve_client_wellknown: true
+    extra_well_known_client_content:
+      org.matrix.msc4143.rtc_foci:
+        - type: livekit
+          livekit_service_url: "https://elements.nostradamus.vinicius-gpl.com/livekit/jwt"
+
+    # MSCs que o MatrixRTC usa.
+    experimental_features:
+      msc3266_enabled: true
+      msc4143_enabled: true
+      msc4222_enabled: true
+    max_event_delay_duration: 24h
+
+    # Troca de chaves E2EE, heartbeats do MatrixRTC e login.
+    rc_message:
+      per_second: 0.5
+      burst_count: 30
+    rc_delayed_event_mgmt:
+      per_second: 1
+      burst_count: 20
+    rc_login:
+      address:
+        per_second: 5
+        burst_count: 100
+      account:
+        per_second: 5
+        burst_count: 100
+      failed_attempts:
+        per_second: 2
+        burst_count: 50
+    rc_registration:
+      per_second: 2
+      burst_count: 50
+
+    matrix_rtc:
+      transports:
+        - type: livekit
+          livekit_service_url: "https://elements.nostradamus.vinicius-gpl.com/livekit/jwt"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: synapse-data
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: synapse
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: synapse
+  template:
+    metadata:
+      labels:
+        app: synapse
+    spec:
+      securityContext:
+        runAsUser: 991
+        runAsGroup: 991
+        fsGroup: 991
+      containers:
+        - name: synapse
+          image: matrixdotorg/synapse:v1.163.0
+          command: ["/bin/sh", "-c"]
+          # Gera a chave de assinatura no primeiro boot.
+          args:
+            - >-
+              set -e;
+              CONF="--config-path /config/homeserver.yaml --config-path /secrets/synapse-secrets.yaml";
+              [ -f /data/signing.key ] || python -m synapse.app.homeserver $CONF --generate-keys;
+              exec python -m synapse.app.homeserver $CONF
+          ports:
+            - name: http
+              containerPort: 8008
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: 192Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: secrets
+              mountPath: /secrets
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: synapse
+        - name: secrets
+          secret:
+            secretName: element-call-secrets
+            items:
+              - key: synapse-secrets.yaml
+                path: synapse-secrets.yaml
+        - name: data
+          persistentVolumeClaim:
+            claimName: synapse-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: synapse
+spec:
+  selector:
+    app: synapse
+  ports:
+    - name: http
+      port: 8008
+      targetPort: http

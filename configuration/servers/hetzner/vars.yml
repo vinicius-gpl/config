@@ -17,3 +17,7 @@ caddy_enabled: false
 k3s_server_enabled: true
 ingress_enabled: true
 argocd_enabled: true
+
+# Element Call (apps/element-call): o Argo CD sobe o app; a etapa só cria a Secret e abre as portas do LiveKit.
+# https://elements.nostradamus.vinicius-gpl.com, público.
+element_call_enabled: true

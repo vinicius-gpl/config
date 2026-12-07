@@ -1,98 +1,18 @@
 ---
 # =========================================================================
-# === ELEMENT CALL (MATRIXRTC + LIVEKIT + SYNAPSE) ===
+# === ELEMENT CALL (SEGREDOS E FIREWALL; O APP É DO ARGO CD) ===
 # =========================================================================
+# Os manifests (k8s/) são sincronizados pelo Argo CD a partir da main. Esta etapa só cria o que não pode ir
+# para o git: a Secret element-call-secrets (chaves geradas uma vez e reaproveitadas, mais a senha da conta
+# vinicius, secret ELEMENT_CALL_PASSWORD) e as portas WebRTC do LiveKit no firewalld.
 
-- name: "[element-call] Criar diretórios de deploy do Element Call"
-  file:
-    path: "{{ item }}"
-    state: directory
-    mode: '0755'
-  loop:
-    - "{{ element_call_path }}"
-    - "{{ element_call_path }}/config"
+- name: "[element-call] Exigir a senha da conta vinicius"
+  assert:
+    that: element_call_password | default('') | length > 0
+    fail_msg: "Defina element_call_password (secret ELEMENT_CALL_PASSWORD do environment)."
   tags: [element-call, element_call]
 
-- name: "[element-call] Gerar e persistir segredos criptográficos (não sobrescrever se já existir)"
-  copy:
-    dest: "{{ element_call_path }}/secrets.yml"
-    force: false
-    content: |
-      livekit_key: "{{ element_call_livekit_key | default('lk_element_call') }}"
-      livekit_secret: "{{ element_call_livekit_secret | default(lookup('password', '/dev/null chars=ascii_letters,digits length=48')) }}"
-      synapse_registration_secret: "{{ element_call_registration_secret | default(lookup('password', '/dev/null chars=ascii_letters,digits length=48')) }}"
-      synapse_macaroon_secret: "{{ element_call_macaroon_secret | default(lookup('password', '/dev/null chars=ascii_letters,digits length=48')) }}"
-      synapse_form_secret: "{{ element_call_form_secret | default(lookup('password', '/dev/null chars=ascii_letters,digits length=48')) }}"
-      admin_user: "{{ element_call_user | default('admin') }}"
-      admin_password: "{{ element_call_password | default(lookup('password', '/dev/null chars=ascii_letters,digits length=20')) }}"
-    mode: '0600'
-  tags: [element-call, element_call]
-
-- name: "[element-call] Carregar segredos persistidos do servidor"
-  slurp:
-    src: "{{ element_call_path }}/secrets.yml"
-  register: ec_secrets_raw
-  when: not ansible_check_mode
-  tags: [element-call, element_call]
-
-- name: "[element-call] Definir fatos dos segredos do Element Call"
-  set_fact:
-    ec_livekit_key: "{{ element_call_livekit_key | default((ec_secrets_raw.content | b64decode | from_yaml).livekit_key if (ec_secrets_raw is defined and ec_secrets_raw.content is defined) else 'lk_element_call') }}"
-    ec_livekit_secret: "{{ element_call_livekit_secret | default((ec_secrets_raw.content | b64decode | from_yaml).livekit_secret if (ec_secrets_raw is defined and ec_secrets_raw.content is defined) else 'check_mode_placeholder_secret_32chars') }}"
-    ec_synapse_registration_secret: "{{ element_call_registration_secret | default((ec_secrets_raw.content | b64decode | from_yaml).synapse_registration_secret if (ec_secrets_raw is defined and ec_secrets_raw.content is defined) else 'check_mode_placeholder_secret_32chars') }}"
-    ec_synapse_macaroon_secret: "{{ element_call_macaroon_secret | default((ec_secrets_raw.content | b64decode | from_yaml).synapse_macaroon_secret if (ec_secrets_raw is defined and ec_secrets_raw.content is defined) else 'check_mode_placeholder_secret_32chars') }}"
-    ec_synapse_form_secret: "{{ element_call_form_secret | default((ec_secrets_raw.content | b64decode | from_yaml).synapse_form_secret if (ec_secrets_raw is defined and ec_secrets_raw.content is defined) else 'check_mode_placeholder_secret_32chars') }}"
-    ec_admin_user: "{{ element_call_user | default((ec_secrets_raw.content | b64decode | from_yaml).admin_user if (ec_secrets_raw is defined and ec_secrets_raw.content is defined) else 'admin') }}"
-    ec_admin_password: "{{ element_call_password | default((ec_secrets_raw.content | b64decode | from_yaml).admin_password if (ec_secrets_raw is defined and ec_secrets_raw.content is defined) else 'check_mode_placeholder_pass') }}"
-  tags: [element-call, element_call]
-
-- name: "[element-call] Atualizar segredos persistidos com os valores ativos"
-  copy:
-    dest: "{{ element_call_path }}/secrets.yml"
-    content: |
-      livekit_key: "{{ ec_livekit_key }}"
-      livekit_secret: "{{ ec_livekit_secret }}"
-      synapse_registration_secret: "{{ ec_synapse_registration_secret }}"
-      synapse_macaroon_secret: "{{ ec_synapse_macaroon_secret }}"
-      synapse_form_secret: "{{ ec_synapse_form_secret }}"
-      admin_user: "{{ ec_admin_user }}"
-      admin_password: "{{ ec_admin_password }}"
-    mode: '0600'
-  when: not ansible_check_mode
-  tags: [element-call, element_call]
-
-- name: "[element-call] Renderizar config.json do Element Call"
-  template:
-    src: "{{ apps_dir }}/element-call/config/config.json.j2"
-    dest: "{{ element_call_path }}/config/config.json"
-    mode: '0644'
-  tags: [element-call, element_call]
-
-- name: "[element-call] Renderizar homeserver.yaml do Synapse"
-  template:
-    src: "{{ apps_dir }}/element-call/config/homeserver.yaml.j2"
-    dest: "{{ element_call_path }}/config/homeserver.yaml"
-    mode: '0600'
-  tags: [element-call, element_call]
-
-- name: "[element-call] Renderizar livekit.yaml do LiveKit SFU"
-  template:
-    src: "{{ apps_dir }}/element-call/config/livekit.yaml.j2"
-    dest: "{{ element_call_path }}/config/livekit.yaml"
-    mode: '0600'
-  tags: [element-call, element_call]
-
-# Read by lk-jwt-service (LIVEKIT_KEY_FILE, "key: secret" format), so the LiveKit secret never
-# goes through Komodo Variables. Same key/secret as livekit.yaml.
-- name: "[element-call] Gravar a chave do LiveKit para o lk-jwt-service"
-  copy:
-    dest: "{{ element_call_path }}/config/livekit.keys"
-    content: "{{ ec_livekit_key }}: {{ ec_livekit_secret }}\n"
-    mode: '0644'
-  no_log: true
-  tags: [element-call, element_call]
-
-- name: "[element-call] Abrir portas WebRTC do LiveKit no firewall (7881/tcp e 50100-50200/udp)"
+- name: "[element-call] Abrir as portas WebRTC do LiveKit (7881/tcp e 50100-50200/udp)"
   firewalld:
     port: "{{ item }}"
     permanent: yes
@@ -101,70 +21,63 @@
   loop:
     - 7881/tcp
     - 50100-50200/udp
-  failed_when: false
   tags: [element-call, element_call]
 
-- name: "[element-call] Garantir que diretório conf.d do Caddy existe"
-  file:
-    path: "{{ caddy_path }}/conf.d"
-    state: directory
-    mode: '0755'
-  failed_when: false
-  tags: [element-call, element_call]
-
-- name: "[element-call] Implantar configuração element-call.caddy"
-  template:
-    src: "{{ apps_dir }}/element-call/config/element-call.caddy.j2"
-    dest: "{{ caddy_path }}/conf.d/element-call.caddy"
-    mode: '0644'
-  failed_when: false
-  tags: [element-call, element_call]
-
-# The containers are the Portainer Compose stack element-call (apps/element-call/compose.yml), with the
-# container names below. Ansible only renders the configs they mount; the admin user is created once
-# the stack has started Synapse (run this step again after creating the stack).
-- name: "[element-call] Conferir se o Synapse já está rodando (stack do Portainer)"
-  command: docker inspect --format '{{ "{{" }}.State.Running{{ "}}" }}' element-synapse
-  register: synapse_running
+- name: "[element-call] Ler a Secret atual (para reaproveitar as chaves)"
+  command: /usr/local/bin/k3s kubectl -n element-call get secret element-call-secrets -o json
+  register: ec_secret_current
   failed_when: false
   changed_when: false
-  check_mode: false
+  no_log: true
   tags: [element-call, element_call]
 
-- name: "[element-call] Reiniciar containers para lerem as configs novas"
-  command: docker restart element-synapse element-livekit element-lk-jwt element-call
-  when: synapse_running.stdout == 'true' and not ansible_check_mode
+- name: "[element-call] Definir as chaves (as atuais ou novas)"
+  set_fact:
+    ec_keys: >-
+      {{ {
+        'livekit-secret': (ec_current['livekit-secret'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48'),
+        'registration-shared-secret': (ec_current['registration-shared-secret'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48'),
+        'macaroon': (ec_current['macaroon'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48'),
+        'form': (ec_current['form'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48')
+      } }}
+  vars:
+    ec_current: "{{ (ec_secret_current.stdout | from_json).data if ec_secret_current.rc == 0 else {} }}"
+  no_log: true
   tags: [element-call, element_call]
 
-- name: "[element-call] Aguardar Synapse responder na porta 8008"
-  command: >
-    docker exec element-synapse python -c
-    "import urllib.request; urllib.request.urlopen('http://localhost:8008/_matrix/client/versions')"
-  register: synapse_ready
-  retries: 15
-  delay: 2
-  until: synapse_ready.rc == 0
-  changed_when: false
-  when: synapse_running.stdout == 'true' and not ansible_check_mode
+- name: "[element-call] Gravar o manifesto da Secret"
+  copy:
+    dest: /etc/rancher/k3s/element-call-secrets.yaml
+    mode: '0600'
+    content: |
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: element-call
+      ---
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: element-call-secrets
+        namespace: element-call
+      type: Opaque
+      stringData:
+        livekit-key: lk_element_call
+        livekit-secret: "{{ ec_keys['livekit-secret'] }}"
+        livekit-keys: "lk_element_call: {{ ec_keys['livekit-secret'] }}"
+        registration-shared-secret: "{{ ec_keys['registration-shared-secret'] }}"
+        macaroon: "{{ ec_keys['macaroon'] }}"
+        form: "{{ ec_keys['form'] }}"
+        user-password: "{{ element_call_password }}"
+        synapse-secrets.yaml: |
+          registration_shared_secret: "{{ ec_keys['registration-shared-secret'] }}"
+          macaroon_secret_key: "{{ ec_keys['macaroon'] }}"
+          form_secret: "{{ ec_keys['form'] }}"
+  no_log: true
   tags: [element-call, element_call]
 
-- name: "[element-call] Criar usuário inicial no Synapse ({{ ec_admin_user }})"
-  command: >
-    docker exec element-synapse register_new_matrix_user
-    -u "{{ ec_admin_user }}"
-    -p "{{ ec_admin_password }}"
-    -a
-    -c /etc/synapse/homeserver.yaml
-    http://localhost:8008
-  register: ec_register_user
-  failed_when:
-    - ec_register_user.rc != 0
-    - "'User ID already taken' not in (ec_register_user.stdout + ec_register_user.stderr)"
-  changed_when: "'New user localpart' in ec_register_user.stdout or ec_register_user.rc == 0"
-  when: synapse_running.stdout == 'true' and not ansible_check_mode
-  tags: [element-call, element_call]
-
-- name: "[element-call] Recarregar Caddy para aplicar call.{{ element_domain }}"
-  command: docker exec caddy caddy reload --config /etc/caddy/Caddyfile
-  failed_when: false
+- name: "[element-call] Aplicar a Secret"
+  command: /usr/local/bin/k3s kubectl apply -f /etc/rancher/k3s/element-call-secrets.yaml
+  register: ec_secret_apply
+  changed_when: "'configured' in ec_secret_apply.stdout or 'created' in ec_secret_apply.stdout"
   tags: [element-call, element_call]

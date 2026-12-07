@@ -2,27 +2,35 @@
 # =========================================================================
 # === ELEMENT CALL CLEAN / TEARDOWN ===
 # =========================================================================
+# O app é do Argo CD: tirar configuration/apps/argocd/apps/element-call.yaml da main remove os recursos.
+# Esta etapa apaga o que o Ansible criou: a Secret (e, com remove_volumes, o namespace inteiro com os dados
+# do Synapse) e as portas do LiveKit.
 
-- name: "[element-call] Parar e remover containers do Element Call"
-  command: docker rm -f element-call element-lk-jwt element-livekit element-synapse
+- name: "[element-call] Apagar a Secret element-call-secrets"
+  command: /usr/local/bin/k3s kubectl -n element-call delete secret element-call-secrets --ignore-not-found
   failed_when: false
   tags: [element-call, element_call]
 
-- name: "[element-call] Remover volume element-synapse-data (se solicitado)"
-  command: docker volume rm element-synapse-data
+- name: "[element-call] Apagar o namespace element-call (dados do Synapse)"
+  command: /usr/local/bin/k3s kubectl delete namespace element-call --ignore-not-found
   failed_when: false
   when: remove_volumes | default(false) | bool
   tags: [element-call, element_call]
 
-- name: "[element-call] Remover diretório de deploy do Element Call"
+- name: "[element-call] Remover o manifesto da Secret"
   file:
-    path: "{{ element_call_path | default('/opt/element-call') }}"
+    path: /etc/rancher/k3s/element-call-secrets.yaml
     state: absent
-  when: remove_volumes | default(false) | bool
   tags: [element-call, element_call]
 
-- name: "[element-call] Remover configuração Caddy do Element Call"
-  file:
-    path: "{{ caddy_path | default('/opt/caddy') }}/conf.d/element-call.caddy"
-    state: absent
+- name: "[element-call] Fechar as portas WebRTC do LiveKit"
+  firewalld:
+    port: "{{ item }}"
+    permanent: yes
+    state: disabled
+    immediate: yes
+  loop:
+    - 7881/tcp
+    - 50100-50200/udp
+  failed_when: false
   tags: [element-call, element_call]
