@@ -22,7 +22,7 @@ deste cluster em [`configuration/clusters/hetzner/vault`](../../clusters/hetzner
 | O quê | Onde |
 |---|---|
 | Chaves de unseal (5, abre com 3) e root token | **Fora do servidor**, no seu gerenciador de senhas. Nunca no git nem no cluster |
-| Segredos dos apps e da plataforma | no Vault, em `secret/acerola/*` e `secret/platform/*` |
+| Segredos dos apps e da plataforma | no Vault, em `secret/<grupo>/<app>/<peça>`: `secret/platform/*` (o cluster) e `secret/acerola/*` (os apps) |
 | Cópia que cada app lê | Secret do k3s, cifrado em disco (`secrets-encryption` do k3s) |
 
 ## Primeira vez
@@ -68,15 +68,19 @@ e gere outro com `vault operator generate-root` quando precisar.
 
 ## Segredos
 
+Um caminho por peça, sempre `secret/<grupo>/<app>/<peça>`: o grupo `platform` é a infraestrutura do cluster,
+`acerola` são os apps do Acerola (lista no README do `acerola-labs/acerola-gitops`). A política do ESO lê
+`secret/data/platform/*` e `secret/data/acerola/*`, com as subpastas.
+
 | Caminho | Chaves | Quem usa |
 |---|---|---|
-| `secret/platform/zot` | `htpasswd` | zot (login do push e da UI) |
-| `secret/platform/argocd-image-updater` | `username`, `password` (token fine-grained com escrita só no `acerola-gitops`) | Image Updater |
-| `secret/platform/vault-backup` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `BACKUP_BUCKET` | snapshot do Vault |
+| `secret/platform/zot/htpasswd` | `htpasswd` | zot (login do push e da UI) |
+| `secret/platform/argocd/image-updater` | `username`, `password` (token fine-grained com escrita só no `acerola-gitops`) | Image Updater |
+| `secret/platform/vault/backup` | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `R2_ENDPOINT`, `BACKUP_BUCKET` | snapshot do Vault |
 | `secret/acerola/*` | ver o README do `acerola-labs/acerola-gitops` | apps do Acerola |
 
 ```bash
-vault kv put secret/platform/zot htpasswd="$(htpasswd -nbB <usuario> '<senha>')"
+vault kv put secret/platform/zot/htpasswd htpasswd="$(htpasswd -nbB <usuario> '<senha>')"
 ```
 
 O ESO atualiza o Secret em até 1 h. Variável de ambiente não muda num pod que já roda, então depois disso:
