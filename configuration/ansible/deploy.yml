@@ -75,10 +75,19 @@
       when: (wireguard_enabled | default(false) | bool) or ('wireguard' in ansible_run_tags)
       tags: [wireguard]
 
-    # Off where caddy_enabled=false (hetzner: o NGINX Ingress do k3s usa 80/443).
+    # Onde caddy_enabled=false (hetzner, depois do corte: o NGINX Ingress do k3s fica com 80/443), a etapa
+    # para o Caddy em vez de subir. Ele fica parado, não removido, até o corte estar validado.
     - name: "[caddy] Deploy Caddy Reverse Proxy"
       include_tasks: "{{ apps_dir }}/caddy/ansible/deploy.yml"
-      when: (caddy_enabled | default(true) | bool) or ('caddy' in ansible_run_tags)
+      when: caddy_enabled | default(true) | bool
+      tags: [caddy]
+
+    - name: "[caddy] Parar o Caddy (caddy_enabled=false)"
+      command: docker stop caddy
+      register: caddy_stop
+      changed_when: caddy_stop.rc == 0
+      failed_when: false
+      when: not (caddy_enabled | default(true) | bool)
       tags: [caddy]
 
     # Portainer (BE) server runs where portainer_enabled=true (oracle), the agent where portainer_agent_enabled=true (hetzner); Beszel stays in the repo
@@ -93,12 +102,15 @@
       when: (portainer_agent_enabled | default(false) | bool) or ('portainer-agent' in ansible_run_tags) or ('portainer_agent' in ansible_run_tags)
       tags: [portainer-agent, portainer_agent]
 
+    # Fora do deploy `all` por padrão: só pela tag ou com <app>_enabled=true no vars.yml do servidor.
     - name: "[coolify] Deploy Coolify PaaS"
       include_tasks: "{{ apps_dir }}/coolify/ansible/deploy.yml"
+      when: (coolify_enabled | default(false) | bool) or ('coolify' in ansible_run_tags)
       tags: [coolify]
 
     - name: "[supabase] Deploy Supabase Backend"
       include_tasks: "{{ apps_dir }}/supabase/ansible/deploy.yml"
+      when: (supabase_enabled | default(false) | bool) or ('supabase' in ansible_run_tags)
       tags: [supabase]
 
     - name: "[beszel] Deploy Beszel Agent"
@@ -111,16 +123,21 @@
       when: (beszel_hub_enabled | default(false) | bool) or ('beszel-hub' in ansible_run_tags) or ('beszel_hub' in ansible_run_tags)
       tags: [beszel-hub, beszel_hub]
 
+    # O servidor da VPN só onde netbird_server_enabled=true (oracle). O cliente roda em todo servidor
+    # (o k3s depende do wt0), salvo netbird_client_enabled=false.
     - name: "[netbird] Deploy NetBird Server"
       include_tasks: "{{ apps_dir }}/netbird/ansible/deploy.server.yml"
+      when: (netbird_server_enabled | default(false) | bool) or ('netbird' in ansible_run_tags)
       tags: [netbird]
 
     - name: "[netbird-client] Conectar NetBird Client"
       include_tasks: "{{ apps_dir }}/netbird/ansible/deploy.client.yml"
+      when: (netbird_client_enabled | default(true) | bool) or ('netbird-client' in ansible_run_tags) or ('netbird_client' in ansible_run_tags)
       tags: [netbird-client, netbird_client]
 
     - name: "[netbird-proxy] Deploy NetBird Reverse Proxy"
       include_tasks: "{{ apps_dir }}/netbird/ansible/deploy.proxy.yml"
+      when: (netbird_proxy_enabled | default(false) | bool) or ('netbird-proxy' in ansible_run_tags) or ('netbird_proxy' in ansible_run_tags)
       tags: [netbird-proxy, netbird_proxy]
 
     # Off by default (unused): runs only by tag or with cockpit_enabled=true.

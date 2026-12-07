@@ -15,6 +15,8 @@
     src: "{{ apps_dir }}/ingress/config/ingress.yaml.j2"
     dest: /var/lib/rancher/k3s/server/manifests/ingress.yaml
     mode: '0600'
+  # Leva o token da Cloudflare.
+  no_log: true
   tags: [ingress]
 
 - name: "[ingress] Esperar o cert-manager e o webhook ficarem disponíveis"
@@ -32,6 +34,7 @@
     src: "{{ apps_dir }}/ingress/config/cluster-issuer.yaml.j2"
     dest: /etc/rancher/k3s/cluster-issuer.yaml
     mode: '0600'
+  no_log: true
   tags: [ingress]
 
 - name: "[ingress] Aplicar o ClusterIssuer"
