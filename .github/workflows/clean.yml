@@ -40,6 +40,7 @@ on:
           - komodo-periphery
           - swarm
           - k3s
+          - leftovers
           - prune
       remove_volumes:
         description: 'Apagar volumes de dados persistentes?'
@@ -203,6 +204,11 @@ jobs:
           fi
 
           EXTRA_VARS="-e remove_volumes=${{ github.event.inputs.remove_volumes }}"
+          # Variáveis do servidor (ex.: listas leftovers_*), como no workflow de deploy.
+          VARS_FILE="configuration/servers/${{ github.event.inputs.server }}/vars.yml"
+          if [ -f "$VARS_FILE" ]; then
+            EXTRA_VARS="$EXTRA_VARS --extra-vars @$VARS_FILE"
+          fi
           export BECOME_PASS
           if [ -n "$BECOME_PASS" ]; then
             umask 077

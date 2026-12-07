@@ -181,6 +181,10 @@
     # =========================================================================
     # === DOCKER PRUNE (LIMPEZA DE IMAGENS ÓRFÃS / SISTEMA) ===
     # =========================================================================
+    - name: "[leftovers] Sobras de apps antigos (/opt, firewall, interfaces, redes Docker)"
+      include_tasks: "{{ apps_dir }}/leftovers/ansible/clean.yml"
+      tags: [leftovers]
+
     - name: "[prune] Limpeza de imagens e volumes"
       include_tasks: "tasks/prune.yml"
       tags: [prune, docker-prune]

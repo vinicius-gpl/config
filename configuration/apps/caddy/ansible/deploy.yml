@@ -29,6 +29,26 @@
   loop: "{{ caddy_sites }}"
   tags: [caddy]
 
+# conf.d fica igual à lista: site que saiu de caddy_sites (ou túnel sem caddy_tunnels) é apagado.
+- name: "[caddy] Listar os sites atuais em conf.d"
+  find:
+    paths: "{{ caddy_path }}/conf.d"
+    patterns: "*.caddy"
+  register: caddy_current_sites
+  tags: [caddy]
+
+- name: "[caddy] Apagar sites que não estão mais em caddy_sites"
+  file:
+    path: "{{ item.path }}"
+    state: absent
+  loop: "{{ caddy_current_sites.files }}"
+  loop_control:
+    label: "{{ item.path | basename }}"
+  when: >-
+    (item.path | basename) not in (caddy_sites | map('basename') | list)
+    and not ((item.path | basename) == 'tunnel.caddy' and caddy_tunnels | length > 0)
+  tags: [caddy]
+
 - name: "[caddy] Implantar hosts públicos encaminhados pelo túnel da VPN"
   template:
     src: "{{ apps_dir }}/caddy/config/tunnel.caddy.j2"

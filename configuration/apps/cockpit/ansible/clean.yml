@@ -19,3 +19,20 @@
     path: "{{ caddy_path | default('/opt/caddy') }}/conf.d/cockpit.caddy"
     state: absent
   tags: [cockpit]
+
+- name: "[cockpit] Remover os pacotes do Cockpit"
+  dnf:
+    name: "cockpit*"
+    state: absent
+  when: ansible_os_family == 'RedHat'
+  tags: [cockpit]
+
+- name: "[cockpit] Remover o serviço cockpit (9090) do firewall público"
+  firewalld:
+    zone: public
+    service: cockpit
+    permanent: yes
+    immediate: yes
+    state: disabled
+  failed_when: false
+  tags: [cockpit]

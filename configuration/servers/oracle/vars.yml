@@ -25,3 +25,20 @@ caddy_tunnels:
     vpn_only: true
     hosts:
       - ai-memory
+
+# Sobras de apps antigos (etapa leftovers do workflow Ansible Clean). A 3478/udp é o STUN do NetBird e fica.
+leftovers_opt_dirs:
+  - artifact-docs
+  - erp-personal
+  - komodo
+  - komodo-periphery
+leftovers_firewall_ports:
+  - 8000/tcp
+  - 8090/tcp
+  - 9090/tcp
+leftovers_firewall_services: []
+leftovers_trusted_sources: []
+leftovers_trusted_interfaces: []
+leftovers_interfaces: []
+leftovers_docker_networks:
+  - docker_gwbridge
