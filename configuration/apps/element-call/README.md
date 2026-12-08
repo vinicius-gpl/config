@@ -1,44 +1,48 @@
-# 📞 Element Call (só chamadas) no k3s
+# 📞 Element Call (só chamadas)
 
 Chamadas de vídeo com criptografia ponta a ponta (MatrixRTC + LiveKit), sem o chat (Element Web), em
-**https://elements.nostradamus.vinicius-gpl.com** (público). Roda no k3s da Hetzner e quem sobe é o **Argo CD**.
+**https://elements.oraculo.vinicius-gpl.com** (público). Roda na **Oracle** em Docker Compose, atrás do Caddy, e
+quem sobe é o **Ansible** (etapa `element-call`, pelo workflow de deploy).
 
-## Peças (`k8s/`)
+## Peças (`compose.yml`)
 
-| Recurso | Imagem | Papel | Rota no Ingress |
-|---|---|---|---|
-| `element-call` | `ghcr.io/element-hq/element-call:v0.28.0` | tela da chamada | `/` |
-| `synapse` | `matrixdotorg/synapse:v1.163.0` | contas e salas (sem federação) | `/_matrix`, `/_synapse/client`, `/.well-known/matrix` |
-| `lk-jwt` | `ghcr.io/element-hq/lk-jwt-service:0.9.0` | confere o login e gera o token da chamada | `/livekit/jwt/` |
-| `livekit` | `livekit/livekit-server:v1.13.10` | áudio, vídeo e tela; rede do host, `7881/tcp` e `50100-50200/udp` | `/livekit/sfu/` (WebSocket) |
+O mínimo para uma chamada: o Element Call não funciona sem um servidor Matrix para o login e a sala.
 
-O `register-user` (Job `PostSync` do Argo CD) cria a conta `vinicius` depois de cada sync, se ela ainda não existir.
+| Container | Imagem | Papel | Rota no Caddy | Memória |
+|---|---|---|---|---|
+| `element-call` | `ghcr.io/element-hq/element-call:v0.28.0` | tela da chamada | `/` | 48 MB |
+| `element-synapse` | `matrixdotorg/synapse:v1.163.0` | contas e salas (SQLite, sem federação) | `/_matrix`, `/_synapse/client`, `/.well-known/matrix` | 320 MB |
+| `element-lk-jwt` | `ghcr.io/element-hq/lk-jwt-service:0.9.0` | confere o login e gera o token da chamada | `/livekit/jwt/` | 48 MB |
+| `element-livekit` | `livekit/livekit-server:v1.13.10` | áudio, vídeo e tela, na rede do host | `/livekit/sfu/` (WebSocket) | 192 MB |
+
+As configs ficam em `config/` (templates do Ansible) e o domínio e o IP público em
+`configuration/servers/oracle/vars.yml` (`element_call_domain`, `element_call_public_ip`).
 
 ## Quem entra
 
-- **Você**: `vinicius`, senha da secret `ELEMENT_CALL_PASSWORD` (environments `hetzner` e `oracle`).
+- **Você**: `vinicius`, senha da secret `ELEMENT_CALL_PASSWORD` (environment `oracle`). O deploy cria a conta na
+  primeira vez.
 - **Convidados**: abrem o link da chamada e criam a conta na própria tela (registro aberto, sem verificação).
 
-## Deploy
+## Rede
 
-> **Fora da fase 1.** A Application está guardada em [`argocd-application.yaml`](argocd-application.yaml), fora
-> de `configuration/apps/argocd/apps/`, então o Argo não sobe o Element Call. Para voltar, mova o arquivo
-> de volta para lá (e rode a etapa `element-call` do Ansible).
+- **DNS**: `*.oraculo.vinicius-gpl.com` → `168.138.133.78` (Cloudflare, sem proxy). O Caddy tira o certificado.
+- **Mídia**: o LiveKit recebe direto no IP público, em `7881/tcp` e `50100-50200/udp`. O deploy abre no
+  firewalld; na **Security List da Oracle Cloud** (VCN da instância) essas portas também precisam estar
+  liberadas, senão a chamada conecta mas fica sem áudio e vídeo.
 
-1. **Argo CD**: a Application `element-call` (`configuration/apps/argocd/apps/element-call.yaml`) acompanha a
-   `main`, com sync automático. Mudou `k8s/` e chegou na `main`, o Argo aplica.
-2. **Ansible**, etapa `element-call` (workflow Ansible Deploy, servidor `hetzner`): cria a Secret
-   `element-call-secrets` (chaves do Synapse e do LiveKit, geradas uma vez e reaproveitadas, e a senha do
-   `vinicius`) e abre as portas do LiveKit no firewalld. Nada disso vai para o git (o repositório é público).
+## Segredos
+
+Gerados pelo deploy na primeira vez e mantidos em `/opt/element-call` (nada vai para o git): `.env` (chave do
+LiveKit) e `synapse-secrets.yaml` (chaves do Synapse), os dois `0600`.
 
 Mais contas, à mão:
 
 ```bash
-sudo /usr/local/bin/k3s kubectl -n element-call exec deploy/synapse -- \
-  register_new_matrix_user -c /config/homeserver.yaml -c /secrets/synapse-secrets.yaml http://localhost:8008
+sudo docker exec -it element-synapse register_new_matrix_user -c /config/synapse-secrets.yaml http://localhost:8008
 ```
 
 ## Remover
 
-Tire `configuration/apps/argocd/apps/element-call.yaml` da `main` (o Argo apaga os recursos) e rode o workflow
-**Ansible Clean**, alvo `element-call` (com *remove_volumes*, apaga também o namespace e os dados do Synapse).
+Workflow **Ansible Clean**, servidor `oracle`, alvo `element-call` (com *remove_volumes*, apaga também as contas, as
+salas e os segredos). Depois tire `element_call_enabled` do `vars.yml` da Oracle.

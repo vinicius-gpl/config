@@ -1,0 +1,22 @@
+# LiveKit do Element Call. A mídia chega direto no host (7881/tcp e 50100-50200/udp, abertas no firewalld
+# e na Security List da Oracle Cloud); node_ip é o IP público que ele anuncia aos clientes. O sinal (7880)
+# fica só para o Caddy, que publica em /livekit/sfu.
+port: 7880
+rtc:
+  tcp_port: 7881
+  port_range_start: 50100
+  port_range_end: 50200
+  use_external_ip: false
+  node_ip: "{{ element_call_public_ip }}"
+room:
+  auto_create: false
+  empty_timeout: 300
+  departure_timeout: 20
+turn:
+  enabled: false
+webhook:
+  api_key: {{ element_call_livekit_key }}
+  urls:
+    - "https://{{ element_call_domain }}/livekit/jwt/sfu_webhook"
+logging:
+  level: info
