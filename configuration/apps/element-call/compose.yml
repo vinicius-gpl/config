@@ -1,0 +1,93 @@
+# Element Call (só chamadas) na Oracle, subido pelo Ansible (etapa element-call) em /opt/element-call.
+# O mínimo para uma chamada funcionar:
+#
+# - element-call: a tela da chamada, na rede proxy, atrás do Caddy.
+# - element-synapse: contas e salas (SQLite, sem federação), na rede proxy.
+# - element-lk-jwt: confere o login no Synapse e gera o token da chamada, na rede proxy.
+# - element-livekit: áudio, vídeo e tela, na rede do host. A mídia WebRTC (7881/tcp e 50100-50200/udp)
+#   chega direto; o sinal (7880) o Caddy alcança por host.docker.internal.
+#
+# Os segredos ficam em .env e synapse-secrets.yaml (0600), escritos pelo Ansible.
+name: element-call
+
+networks:
+  proxy:
+    external: true
+
+services:
+  element-call:
+    image: ghcr.io/element-hq/element-call:v0.28.0
+    container_name: element-call
+    restart: unless-stopped
+    volumes:
+      - ./config/config.json:/app/config.json:ro,z
+    networks:
+      - proxy
+    mem_limit: 48m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  element-synapse:
+    image: matrixdotorg/synapse:v1.163.0
+    container_name: element-synapse
+    restart: unless-stopped
+    user: "991:991"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        set -e;
+        CONF="--config-path /config/homeserver.yaml --config-path /config/synapse-secrets.yaml";
+        [ -f /data/signing.key ] || python -m synapse.app.homeserver $$CONF --generate-keys;
+        exec python -m synapse.app.homeserver $$CONF
+    volumes:
+      - ./config/homeserver.yaml:/config/homeserver.yaml:ro,z
+      - ./synapse-secrets.yaml:/config/synapse-secrets.yaml:ro,z
+      - ./synapse:/data:z
+    networks:
+      - proxy
+    mem_limit: 320m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  element-lk-jwt:
+    image: ghcr.io/element-hq/lk-jwt-service:0.9.0
+    container_name: element-lk-jwt
+    restart: unless-stopped
+    environment:
+      - LIVEKIT_JWT_BIND=:8080
+      - LIVEKIT_URL=wss://${ELEMENT_CALL_DOMAIN}/livekit/sfu
+      - LIVEKIT_KEY=${LIVEKIT_KEY}
+      - LIVEKIT_SECRET=${LIVEKIT_SECRET}
+      - LIVEKIT_FULL_ACCESS_HOMESERVERS=${ELEMENT_CALL_DOMAIN}
+      - LIVEKIT_CS_API_URL_OVERRIDES=${ELEMENT_CALL_DOMAIN}=http://element-synapse:8008
+    networks:
+      - proxy
+    mem_limit: 48m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"
+
+  element-livekit:
+    image: livekit/livekit-server:v1.13.10
+    container_name: element-livekit
+    restart: unless-stopped
+    network_mode: host
+    command: ["--config", "/etc/livekit/livekit.yaml"]
+    environment:
+      - "LIVEKIT_KEYS=${LIVEKIT_KEY}: ${LIVEKIT_SECRET}"
+    volumes:
+      - ./config/livekit.yaml:/etc/livekit/livekit.yaml:ro,z
+    mem_limit: 192m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "2"

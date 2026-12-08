@@ -1,0 +1,74 @@
+# Synapse do Element Call: só contas e salas para as chamadas. Sem federação, sem estatísticas, SQLite.
+# Os segredos (registration_shared_secret, macaroon_secret_key, form_secret) ficam em synapse-secrets.yaml.
+server_name: "{{ element_call_domain }}"
+public_baseurl: "https://{{ element_call_domain }}/"
+
+pid_file: /data/homeserver.pid
+media_store_path: /data/media_store
+signing_key_path: /data/signing.key
+report_stats: false
+
+federation_domain_whitelist: []
+trusted_key_servers: []
+suppress_key_server_warning: true
+
+default_room_version: "11"
+
+listeners:
+  - port: 8008
+    tls: false
+    type: http
+    x_forwarded: true
+    resources:
+      - names: [client, openid]
+        compress: false
+
+database:
+  name: sqlite3
+  args:
+    database: /data/homeserver.db
+    cp_min: 1
+    cp_max: 1
+
+# Convidados criam a conta na própria tela da chamada.
+enable_registration: true
+enable_registration_without_verification: true
+
+serve_server_wellknown: true
+serve_client_wellknown: true
+extra_well_known_client_content:
+  org.matrix.msc4143.rtc_foci:
+    - type: livekit
+      livekit_service_url: "https://{{ element_call_domain }}/livekit/jwt"
+
+# MSCs que o MatrixRTC usa.
+experimental_features:
+  msc3266_enabled: true
+  msc4143_enabled: true
+  msc4222_enabled: true
+max_event_delay_duration: 24h
+
+rc_message:
+  per_second: 0.5
+  burst_count: 30
+rc_delayed_event_mgmt:
+  per_second: 1
+  burst_count: 20
+rc_login:
+  address:
+    per_second: 5
+    burst_count: 100
+  account:
+    per_second: 5
+    burst_count: 100
+  failed_attempts:
+    per_second: 2
+    burst_count: 50
+rc_registration:
+  per_second: 2
+  burst_count: 50
+
+matrix_rtc:
+  transports:
+    - type: livekit
+      livekit_service_url: "https://{{ element_call_domain }}/livekit/jwt"

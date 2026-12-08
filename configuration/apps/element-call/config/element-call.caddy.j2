@@ -1,0 +1,31 @@
+{{ element_call_domain }} {
+    encode zstd gzip
+
+    # Matrix (contas, salas e descoberta) no Synapse.
+    @synapse path /_matrix/* /_synapse/client/* /.well-known/matrix/*
+    handle @synapse {
+        reverse_proxy element-synapse:8008
+    }
+
+    # Token da chamada (lk-jwt), sem o prefixo.
+    handle_path /livekit/jwt/* {
+        reverse_proxy element-lk-jwt:8080
+    }
+
+    # Sinal do LiveKit (WebSocket), na rede do host, sem o prefixo.
+    handle_path /livekit/sfu/* {
+        reverse_proxy host.docker.internal:7880 {
+            stream_timeout 24h
+        }
+    }
+
+    # A tela da chamada.
+    handle {
+        reverse_proxy element-call:8080
+    }
+
+    log {
+        output file /data/element-call-access.log
+        format json
+    }
+}
