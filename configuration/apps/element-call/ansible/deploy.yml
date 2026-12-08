@@ -1,18 +1,101 @@
 ---
 # =========================================================================
-# === ELEMENT CALL (SEGREDOS E FIREWALL; O APP É DO ARGO CD) ===
+# === ELEMENT CALL (SÓ CHAMADAS) ===
 # =========================================================================
-# Os manifests (k8s/) são sincronizados pelo Argo CD a partir da main. Esta etapa só cria o que não pode ir
-# para o git: a Secret element-call-secrets (chaves geradas uma vez e reaproveitadas, mais a senha da conta
-# vinicius, secret ELEMENT_CALL_PASSWORD) e as portas WebRTC do LiveKit no firewalld.
+# Sobe o compose.yml em {{ element_call_path }} atrás do Caddy, em https://{{ element_call_domain }}.
+# Os segredos (chave do LiveKit e as do Synapse) são gerados uma vez e reaproveitados; nada vai para o git.
+# A conta vinicius usa a senha da secret ELEMENT_CALL_PASSWORD.
 
-- name: "[element-call] Exigir a senha da conta vinicius"
+- name: "[element-call] Exigir a senha da conta vinicius e o domínio"
   assert:
-    that: element_call_password | default('') | length > 0
-    fail_msg: "Defina element_call_password (secret ELEMENT_CALL_PASSWORD do environment)."
+    that:
+      - element_call_password | default('') | length > 0
+      - element_call_domain | default('') | length > 0
+      - element_call_public_ip | default('') | length > 0
+    fail_msg: "Defina element_call_password (secret ELEMENT_CALL_PASSWORD), element_call_domain e element_call_public_ip (servers/<servidor>/vars.yml)."
   tags: [element-call, element_call]
 
-- name: "[element-call] Abrir as portas WebRTC do LiveKit (7881/tcp e 50100-50200/udp)"
+- name: "[element-call] Criar os diretórios"
+  file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default(omit) }}"
+    group: "{{ item.owner | default(omit) }}"
+    mode: '0755'
+  loop:
+    - { path: "{{ element_call_path }}" }
+    - { path: "{{ element_call_path }}/config" }
+    - { path: "{{ element_call_path }}/synapse", owner: 991 }
+  tags: [element-call, element_call]
+
+# Segredos: os que já existem no servidor são mantidos (trocar a chave do Synapse invalida as sessões).
+- name: "[element-call] Ler os segredos atuais"
+  slurp:
+    src: "{{ item }}"
+  loop:
+    - "{{ element_call_path }}/.env"
+    - "{{ element_call_path }}/synapse-secrets.yaml"
+  register: ec_current
+  failed_when: false
+  no_log: true
+  tags: [element-call, element_call]
+
+- name: "[element-call] Definir os segredos (os atuais ou novos)"
+  set_fact:
+    element_call_livekit_key: lk_element_call
+    ec_livekit_secret: "{{ (ec_env | regex_search('LIVEKIT_SECRET=(\\S+)', '\\1') | default([''], true))[0] or lookup('password', '/dev/null chars=ascii_letters,digits length=48') }}"
+    ec_registration: "{{ (ec_syn | regex_search('registration_shared_secret: \"(\\S+)\"', '\\1') | default([''], true))[0] or lookup('password', '/dev/null chars=ascii_letters,digits length=48') }}"
+    ec_macaroon: "{{ (ec_syn | regex_search('macaroon_secret_key: \"(\\S+)\"', '\\1') | default([''], true))[0] or lookup('password', '/dev/null chars=ascii_letters,digits length=48') }}"
+    ec_form: "{{ (ec_syn | regex_search('form_secret: \"(\\S+)\"', '\\1') | default([''], true))[0] or lookup('password', '/dev/null chars=ascii_letters,digits length=48') }}"
+  vars:
+    ec_env: "{{ (ec_current.results[0].content | default('') | b64decode) }}"
+    ec_syn: "{{ (ec_current.results[1].content | default('') | b64decode) }}"
+  no_log: true
+  tags: [element-call, element_call]
+
+- name: "[element-call] Gravar o .env do compose"
+  copy:
+    dest: "{{ element_call_path }}/.env"
+    mode: '0600'
+    content: |
+      ELEMENT_CALL_DOMAIN={{ element_call_domain }}
+      LIVEKIT_KEY={{ element_call_livekit_key }}
+      LIVEKIT_SECRET={{ ec_livekit_secret }}
+  no_log: true
+  tags: [element-call, element_call]
+
+- name: "[element-call] Gravar os segredos do Synapse"
+  copy:
+    dest: "{{ element_call_path }}/synapse-secrets.yaml"
+    owner: 991
+    group: 991
+    mode: '0600'
+    content: |
+      registration_shared_secret: "{{ ec_registration }}"
+      macaroon_secret_key: "{{ ec_macaroon }}"
+      form_secret: "{{ ec_form }}"
+  no_log: true
+  tags: [element-call, element_call]
+
+- name: "[element-call] Renderizar as configs (Synapse, LiveKit e a tela)"
+  template:
+    src: "{{ apps_dir }}/element-call/config/{{ item }}.j2"
+    dest: "{{ element_call_path }}/config/{{ item }}"
+    mode: '0644'
+  loop:
+    - homeserver.yaml
+    - livekit.yaml
+    - config.json
+  tags: [element-call, element_call]
+
+- name: "[element-call] Copiar o compose"
+  copy:
+    src: "{{ apps_dir }}/element-call/compose.yml"
+    dest: "{{ element_call_path }}/docker-compose.yml"
+    mode: '0644'
+  tags: [element-call, element_call]
+
+- name: "[element-call] Abrir as portas da mídia do LiveKit (7881/tcp e 50100-50200/udp)"
   firewalld:
     port: "{{ item }}"
     permanent: yes
@@ -23,61 +106,36 @@
     - 50100-50200/udp
   tags: [element-call, element_call]
 
-- name: "[element-call] Ler a Secret atual (para reaproveitar as chaves)"
-  command: /usr/local/bin/k3s kubectl -n element-call get secret element-call-secrets -o json
-  register: ec_secret_current
-  failed_when: false
-  changed_when: false
-  no_log: true
+- name: "[element-call] Subir pelo compose"
+  command: docker compose up -d --remove-orphans
+  args:
+    chdir: "{{ element_call_path }}"
+  register: element_call_up
+  changed_when: "'Started' in element_call_up.stderr or 'Recreated' in element_call_up.stderr"
   tags: [element-call, element_call]
 
-- name: "[element-call] Definir as chaves (as atuais ou novas)"
-  set_fact:
-    ec_keys: >-
-      {{ {
-        'livekit-secret': (ec_current['livekit-secret'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48'),
-        'registration-shared-secret': (ec_current['registration-shared-secret'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48'),
-        'macaroon': (ec_current['macaroon'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48'),
-        'form': (ec_current['form'] | default('') | b64decode) or lookup('password', '/dev/null chars=ascii_letters,digits length=48')
-      } }}
-  vars:
-    ec_current: "{{ (ec_secret_current.stdout | from_json).data if ec_secret_current.rc == 0 else {} }}"
-  no_log: true
+- name: "[element-call] Publicar no Caddy"
+  template:
+    src: "{{ apps_dir }}/element-call/config/element-call.caddy.j2"
+    dest: "{{ caddy_path }}/conf.d/element-call.caddy"
+    mode: '0644'
   tags: [element-call, element_call]
 
-- name: "[element-call] Gravar o manifesto da Secret"
-  copy:
-    dest: /etc/rancher/k3s/element-call-secrets.yaml
-    mode: '0600'
-    content: |
-      apiVersion: v1
-      kind: Namespace
-      metadata:
-        name: element-call
-      ---
-      apiVersion: v1
-      kind: Secret
-      metadata:
-        name: element-call-secrets
-        namespace: element-call
-      type: Opaque
-      stringData:
-        livekit-key: lk_element_call
-        livekit-secret: "{{ ec_keys['livekit-secret'] }}"
-        livekit-keys: "lk_element_call: {{ ec_keys['livekit-secret'] }}"
-        registration-shared-secret: "{{ ec_keys['registration-shared-secret'] }}"
-        macaroon: "{{ ec_keys['macaroon'] }}"
-        form: "{{ ec_keys['form'] }}"
-        user-password: "{{ element_call_password }}"
-        synapse-secrets.yaml: |
-          registration_shared_secret: "{{ ec_keys['registration-shared-secret'] }}"
-          macaroon_secret_key: "{{ ec_keys['macaroon'] }}"
-          form_secret: "{{ ec_keys['form'] }}"
-  no_log: true
+- name: "[element-call] Recarregar o Caddy"
+  command: docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+  changed_when: true
   tags: [element-call, element_call]
 
-- name: "[element-call] Aplicar a Secret"
-  command: /usr/local/bin/k3s kubectl apply -f /etc/rancher/k3s/element-call-secrets.yaml
-  register: ec_secret_apply
-  changed_when: "'configured' in ec_secret_apply.stdout or 'created' in ec_secret_apply.stdout"
+# A conta vinicius: criada uma vez. Espera o Synapse subir; "already taken" quer dizer que já existe.
+- name: "[element-call] Criar a conta vinicius (se não existir)"
+  command: >-
+    docker exec element-synapse register_new_matrix_user --no-admin
+    -u vinicius -p {{ element_call_password | quote }} -k {{ ec_registration | quote }} http://localhost:8008
+  register: ec_register
+  retries: 12
+  delay: 10
+  until: ec_register.rc == 0 or 'already taken' in (ec_register.stdout + ec_register.stderr)
+  failed_when: ec_register.rc != 0 and 'already taken' not in (ec_register.stdout + ec_register.stderr)
+  changed_when: ec_register.rc == 0
+  no_log: true
   tags: [element-call, element_call]

@@ -3,6 +3,11 @@
 
 # Servidor da VPN (NetBird): só aqui.
 netbird_server_enabled: true
+# Element Call (só chamadas): apps/element-call, em https://elements.oraculo.vinicius-gpl.com. A mídia do
+# LiveKit chega direto no IP público (7881/tcp e 50100-50200/udp, também na Security List da Oracle Cloud).
+element_call_enabled: true
+element_call_domain: "elements.oraculo.vinicius-gpl.com"
+element_call_public_ip: "168.138.133.78"
 
 # Rede da VPN (NetBird). Os sites com `import vpn_only` só aceitam origem dentro dela.
 vpn_cidr: "100.96.0.0/16"

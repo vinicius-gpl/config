@@ -209,8 +209,8 @@
       when: (argocd_enabled | default(false) | bool) or ('argocd' in ansible_run_tags)
       tags: [argocd]
 
-    # Segredos e firewall do Element Call; o app em si é do Argo CD (apps/argocd/apps/element-call.yaml).
-    - name: "[element-call] Element Call: Secret e portas do LiveKit"
+    # Element Call (só chamadas) em compose, atrás do Caddy: onde element_call_enabled=true (oracle).
+    - name: "[element-call] Deploy Element Call"
       include_tasks: "{{ apps_dir }}/element-call/ansible/deploy.yml"
       when: (element_call_enabled | default(false) | bool) or ('element-call' in ansible_run_tags) or ('element_call' in ansible_run_tags)
       tags: [element-call, element_call]
