@@ -390,7 +390,10 @@ default_mode "normal"
 // Choose the path to the default shell that zellij will use for opening new panes
 // Default: $SHELL
 //
-default_shell "pwsh.exe"
+// Caminho absoluto de proposito: com "pwsh.exe" o servidor do zellij nao achava o shell
+// quando o Alacritty era aberto pelo Explorer (atalho, menu Iniciar). O pane nascia sem
+// ConPTY e ficava em branco. "current" e uma juncao do scoop, entao sobrevive a updates.
+default_shell "C:\\Users\\vinicius\\scoop\\apps\\pwsh\\current\\pwsh.exe"
  
 // Choose the path to override cwd that zellij will use for opening new panes
 // 
