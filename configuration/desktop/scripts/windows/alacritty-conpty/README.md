@@ -105,3 +105,16 @@ Select-String "$env:TEMP\zellij\zellij-log\zellij.log" -Pattern 'pseudoconsole' 
 
 Deve aparecer `loaded conpty.dll from ...alacritty\current\conpty.dll`. A variável só vale
 para servidores iniciados depois dela: uma sessão que já estava rodando precisa ser reiniciada.
+
+## Pane em branco, sem prompt (sessão ressuscitada)
+
+Sintoma: o zellij abre, mostra as abas e o pane fica vazio; nenhum `pwsh` aparece como filho do
+`zellij.exe`. No log (`%TEMP%\zellij\zellij-log\zellij.log`) vem `no ConPTY terminal found for id 0`
+e **não** aparece a linha `Windows pseudoconsole: ...`.
+
+Causa: `session_serialization true`. O zellij grava a sessão em cache e, ao reabrir a `main`
+depois de o servidor cair, a ressuscita; no Windows (0.45 e 0.46.1) o pane ressuscitado nasce
+sem ConPTY. Reproduzido com `zellij list-sessions` mostrando `(EXITED - attach to resurrect)`.
+
+Correção: `session_serialization false` no `config.kdl` (já está no dotfile). Se uma sessão
+ressuscitada já existir, apague-a: `zellij kill-session main; zellij delete-session --force main`.
