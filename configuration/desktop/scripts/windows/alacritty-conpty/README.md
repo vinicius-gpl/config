@@ -89,3 +89,19 @@ Get-CimInstance Win32_Process -Filter "Name = 'OpenConsole.exe'" | Select-Object
 ```
 
 Se só aparecer `conhost.exe`, o Alacritty ainda está usando o ConPTY do Windows.
+
+## O zellij também precisa dele (0.46+)
+
+O zellij 0.46 tem o ConPTY próprio dele: se não achar um `conpty.dll`, usa o do Windows e
+registra no log `Windows pseudoconsole: using the system default from kernel32.dll`. Esse
+descarta sequências de escape (respostas de cor OSC 10/11, sixel, kitty) e os programas
+dentro do pane passam a detectar o tema errado (tudo branco). O `alacritty.toml` aponta
+`ZELLIJ_CONPTY_DLL` para o mesmo `conpty.dll` da pasta do Alacritty, então basta rodar o
+`install-conpty.ps1` depois de cada `scoop update alacritty`. Para conferir:
+
+```powershell
+Select-String "$env:TEMP\zellij\zellij-log\zellij.log" -Pattern 'pseudoconsole' | Select-Object -Last 1
+```
+
+Deve aparecer `loaded conpty.dll from ...alacritty\current\conpty.dll`. A variável só vale
+para servidores iniciados depois dela: uma sessão que já estava rodando precisa ser reiniciada.

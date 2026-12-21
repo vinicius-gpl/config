@@ -508,10 +508,12 @@ default_shell "pwsh.exe"
 //   - true (default)
 //   - false
 //
-// Desligado no Windows: ao ressuscitar uma sessao, o zellij 0.45 manda o resize
-// antes do ConPTY do pane existir ("no ConPTY terminal found for id N"), e o
-// shell fica preso no tamanho antigo (PSReadLine desenha no lugar errado).
-session_serialization false
+// Ligado para as sessoes voltarem apos reiniciar o zellij ou o Windows: abas, nomes e
+// pastas sao restaurados e cada pane espera <ENTER> para rodar o comando de novo.
+// No 0.45 isto ficava desligado (o resize chegava antes do ConPTY do pane e o shell
+// prendia no tamanho antigo). No 0.46.1 com o conpty.dll do Alacritty (ver
+// ZELLIJ_CONPTY_DLL no alacritty.toml) o pane volta no tamanho certo.
+session_serialization true
 
 // Whether pane viewports are serialized along with the session, default is false
 // Options:
