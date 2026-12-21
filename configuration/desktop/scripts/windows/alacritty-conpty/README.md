@@ -118,3 +118,14 @@ sem ConPTY. Reproduzido com `zellij list-sessions` mostrando `(EXITED - attach t
 
 Correção: `session_serialization false` no `config.kdl` (já está no dotfile). Se uma sessão
 ressuscitada já existir, apague-a: `zellij kill-session main; zellij delete-session --force main`.
+
+## Pane em branco só quando o Alacritty abre pelo Explorer
+
+Sintoma: igual ao da seção anterior (pane vazio, sem `pwsh` filho do servidor, `no ConPTY terminal
+found for id 0`, sem a linha `Windows pseudoconsole`), mas **a sessão é nova**, sem cache. Abre
+normal se o Alacritty for aberto por um terminal; quebra quando vem do Explorer (atalho, menu
+Iniciar). Reproduzido com um `.lnk` aberto via `explorer.exe`.
+
+Causa: com `default_shell "pwsh.exe"` o servidor do zellij não resolvia o shell no ambiente herdado
+do Explorer. Correção: caminho absoluto no `config.kdl`
+(`C:\Users\vinicius\scoop\apps\pwsh\current\pwsh.exe`; `current` é junção do scoop e sobrevive a updates).
