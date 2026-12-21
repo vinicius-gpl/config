@@ -89,3 +89,32 @@ Get-CimInstance Win32_Process -Filter "Name = 'OpenConsole.exe'" | Select-Object
 ```
 
 Se só aparecer `conhost.exe`, o Alacritty ainda está usando o ConPTY do Windows.
+
+## O zellij também precisa dele (0.46+)
+
+O zellij 0.46 tem o ConPTY próprio dele: se não achar um `conpty.dll`, usa o do Windows e
+registra no log `Windows pseudoconsole: using the system default from kernel32.dll`. Esse
+descarta sequências de escape (respostas de cor OSC 10/11, sixel, kitty) e os programas
+dentro do pane passam a detectar o tema errado (tudo branco). O `alacritty.toml` aponta
+`ZELLIJ_CONPTY_DLL` para o mesmo `conpty.dll` da pasta do Alacritty, então basta rodar o
+`install-conpty.ps1` depois de cada `scoop update alacritty`. Para conferir:
+
+```powershell
+Select-String "$env:TEMP\zellij\zellij-log\zellij.log" -Pattern 'pseudoconsole' | Select-Object -Last 1
+```
+
+Deve aparecer `loaded conpty.dll from ...alacritty\current\conpty.dll`. A variável só vale
+para servidores iniciados depois dela: uma sessão que já estava rodando precisa ser reiniciada.
+
+## Pane em branco, sem prompt (sessão ressuscitada)
+
+Sintoma: o zellij abre, mostra as abas e o pane fica vazio; nenhum `pwsh` aparece como filho do
+`zellij.exe`. No log (`%TEMP%\zellij\zellij-log\zellij.log`) vem `no ConPTY terminal found for id 0`
+e **não** aparece a linha `Windows pseudoconsole: ...`.
+
+Causa: `session_serialization true`. O zellij grava a sessão em cache e, ao reabrir a `main`
+depois de o servidor cair, a ressuscita; no Windows (0.45 e 0.46.1) o pane ressuscitado nasce
+sem ConPTY. Reproduzido com `zellij list-sessions` mostrando `(EXITED - attach to resurrect)`.
+
+Correção: `session_serialization false` no `config.kdl` (já está no dotfile). Se uma sessão
+ressuscitada já existir, apague-a: `zellij kill-session main; zellij delete-session --force main`.

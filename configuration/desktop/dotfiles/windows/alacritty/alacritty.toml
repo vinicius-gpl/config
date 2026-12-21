@@ -25,3 +25,7 @@ size = 12.0
 
 [env]
 TERM = "xterm-256color"
+# O zellij 0.46 usa o ConPTY do Windows se nao achar este (ele descarta sequencias de
+# escape: respostas de cor OSC 10/11, sixel e kitty). Aponta para o mesmo conpty.dll
+# que o install-conpty.ps1 poe ao lado do alacritty.exe.
+ZELLIJ_CONPTY_DLL = "C:/Users/vinicius/scoop/apps/alacritty/current/conpty.dll"
