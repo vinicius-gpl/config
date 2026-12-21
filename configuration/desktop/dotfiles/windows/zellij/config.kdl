@@ -508,9 +508,9 @@ default_shell "pwsh.exe"
 //   - true (default)
 //   - false
 //
-// Desligado no Windows: ao ressuscitar uma sessao, o zellij 0.45 manda o resize
-// antes do ConPTY do pane existir ("no ConPTY terminal found for id N"), e o
-// shell fica preso no tamanho antigo (PSReadLine desenha no lugar errado).
+// Desligado no Windows: ao ressuscitar uma sessao (abas, nomes e pastas vindos do cache),
+// o zellij 0.45 e o 0.46.1 criam o pane sem ConPTY ("no ConPTY terminal found for id N"):
+// o pwsh nunca sobe e o pane fica em branco. Desligado, toda sessao nasce nova.
 session_serialization false
 
 // Whether pane viewports are serialized along with the session, default is false
