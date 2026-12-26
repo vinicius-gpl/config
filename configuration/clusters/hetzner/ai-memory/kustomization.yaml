@@ -1,0 +1,8 @@
+# O ai-memory do k3s da Hetzner: a base de apps/ai-memory (o host já é o daqui), o token do Vault e o LimitRange.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../../apps/ai-memory
+  - external-secret.yaml
+  - ../limit-range
+namespace: ai-memory

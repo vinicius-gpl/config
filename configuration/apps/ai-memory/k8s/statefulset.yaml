@@ -1,0 +1,86 @@
+# ai-memory: wiki em Markdown (git) e SQLite no PVC (StorageClass padrão do cluster; no k3s, local-path).
+# Uma réplica só: o servidor trava a pasta de dados e não tem replicação.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: ai-memory
+spec:
+  serviceName: ai-memory
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ai-memory
+  template:
+    metadata:
+      labels:
+        app: ai-memory
+    spec:
+      automountServiceAccountToken: false
+      # Sem isto o Kubernetes cria AI_MEMORY_PORT e AI_MEMORY_SERVICE_*, no prefixo da config do próprio app.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: ai-memory
+          # 3.8.2. O comando padrão da imagem já é `serve` em HTTP na 49374, com a interface em /web.
+          image: docker.io/akitaonrails/ai-memory:3.8.2@sha256:f744a0846b9aba2a2cc727e6b14710f472fbd18132808b1bc5fb5672cecc02fd
+          env:
+            - name: AI_MEMORY_AUTH_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: ai-memory-auth
+                  key: AI_MEMORY_AUTH_TOKEN
+            - name: AI_MEMORY_ALLOWED_HOSTS
+              value: ai-memory.nostradamus.vinicius-gpl.com,localhost,127.0.0.1
+            - name: AI_MEMORY_AUTH__SECURE_COOKIE
+              value: "true"
+            # Sem modelo local, para poupar RAM: a busca é por texto, entidades e links.
+            - name: AI_MEMORY_EMBEDDING_PROVIDER
+              value: none
+          ports:
+            - name: http
+              containerPort: 49374
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          # O /healthz também confere o Host, e o kubelet mandaria o IP do pod (403).
+          startupProbe:
+            httpGet: &healthz
+              path: /healthz
+              port: http
+              httpHeaders:
+                - name: Host
+                  value: localhost
+            failureThreshold: 30
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: *healthz
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet: *healthz
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 160Mi
+            limits:
+              memory: 384Mi
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 5Gi
