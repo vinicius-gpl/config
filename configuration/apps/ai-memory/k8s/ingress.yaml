@@ -1,0 +1,29 @@
+# Público, sem a Policy vpn-only: os PCs usam sem o túnel ligado. Toda rota com dados exige o token
+# (AI_MEMORY_AUTH_TOKEN). Em outro cluster, trocar o host aqui e em AI_MEMORY_ALLOWED_HOSTS.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ai-memory
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+    # Mesmo limite de corpo do servidor (10 MB).
+    nginx.org/client-max-body-size: "10m"
+    nginx.org/proxy-read-timeout: "600s"
+    nginx.org/proxy-send-timeout: "600s"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - ai-memory.nostradamus.vinicius-gpl.com
+      secretName: ai-memory-tls
+  rules:
+    - host: ai-memory.nostradamus.vinicius-gpl.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ai-memory
+                port:
+                  name: http
