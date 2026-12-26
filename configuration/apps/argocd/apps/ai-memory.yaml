@@ -1,0 +1,25 @@
+# ai-memory: memória dos agentes de código, em ai-memory.nostradamus.vinicius-gpl.com, público e com token.
+# Base em apps/ai-memory, o que é deste cluster em clusters/hetzner/ai-memory.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: ai-memory
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/vinicius-gpl/config.git
+    targetRevision: main
+    path: configuration/clusters/hetzner/ai-memory
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: ai-memory
+  syncPolicy:
+    automated:
+      # Sem prune: apagar um manifesto por engano não pode levar a memória junto.
+      prune: false
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

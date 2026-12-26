@@ -1,0 +1,10 @@
+# ai-memory (memória dos agentes de código) em qualquer cluster k8s/k3s: uma Application do Argo com path
+# configuration/apps/ai-memory. O token fica na Secret ai-memory-auth, criada fora do git (ver README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ai-memory
+resources:
+  - k8s/namespace.yaml
+  - k8s/statefulset.yaml
+  - k8s/service.yaml
+  - k8s/ingress.yaml
