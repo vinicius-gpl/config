@@ -60,6 +60,334 @@ spec:
         githubSecret: "{{ argocd_webhook_secret }}"
         extra:
           accounts.vinicius.password: "{{ argocd_password_hash }}"
+      # Visual da Acerola (só cor, borda, sombra e letra; os logos são os do Argo). Seletores do Argo CD v3.6.
+      styles: |
+{% raw %}
+        /* Fonte da Acerola. Sem !important e sem seletor universal: os ícones e o editor têm fonte própria. */
+        @font-face {
+          font-family: 'DM Sans Variable';
+          font-style: normal;
+          font-weight: 100 1000;
+          font-display: swap;
+          src: url('https://cdn.acerola.app/fonts/dm-sans-latin-ext-wght-normal.woff2') format('woff2');
+          unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+20A0-20AB, U+20AD-20C0;
+        }
+        @font-face {
+          font-family: 'DM Sans Variable';
+          font-style: normal;
+          font-weight: 100 1000;
+          font-display: swap;
+          src: url('https://cdn.acerola.app/fonts/dm-sans-latin-wght-normal.woff2') format('woff2');
+          unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212, U+FEFF, U+FFFD;
+        }
+
+        /* Tokens (acerola-brand/static/css/tokens.css): escuro é o padrão. O menu lateral é sempre escuro, como no Argo. */
+        :root,
+        :root .sidebar {
+          color-scheme: dark;
+          --ac-mantle: #13131c;
+          --ac-surface: #222332;
+          --ac-background: #11111a;
+          --ac-foreground: #f1f5f9;
+          --ac-card: #181824;
+          --ac-muted: #1e1e2d;
+          --ac-muted-foreground: #94a3b8;
+          --ac-primary: #cba6f7;
+          --ac-primary-foreground: #11111a;
+          --ac-primary-soft: #2e1065;
+          --ac-border: #2b2c3d;
+          --ac-success: #34d399;
+          --ac-warning: #fbbf24;
+          --ac-info: #60a5fa;
+          --ac-destructive: #f38ba8;
+          --ac-destructive-soft: #4c0519;
+          --ac-sheet: 32px;
+          --ac-radius-card: 28px;
+          --ac-tile: 24px;
+          --ac-inner: 16px;
+          --ac-full: 9999px;
+          --ac-float: 0 16px 40px -12px rgb(0 0 0 / 0.55);
+          --ac-lift: 0 10px 24px -10px rgb(0 0 0 / 0.45);
+          --ac-font: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+        }
+        /* O tema claro do Argo usa as cores claras da Acerola (menus abrem no body, fora do .theme-light). */
+        :root:has(.theme-light) {
+          color-scheme: light;
+          --ac-mantle: #f1f5f9;
+          --ac-surface: #e2e8f0;
+          --ac-background: #f8fafc;
+          --ac-foreground: #0f172a;
+          --ac-card: #ffffff;
+          --ac-muted: #f1f5f9;
+          --ac-muted-foreground: #64748b;
+          --ac-primary: #7c3aed;
+          --ac-primary-foreground: #ffffff;
+          --ac-primary-soft: #ede9fe;
+          --ac-border: #e2e8f0;
+          --ac-success: #047857;
+          --ac-warning: #b45309;
+          --ac-info: #1d4ed8;
+          --ac-destructive: #e11d48;
+          --ac-destructive-soft: #ffe4e6;
+        }
+
+        /* Base */
+        :root body {
+          background: var(--ac-background) !important;
+          color: var(--ac-foreground);
+          font-family: var(--ac-font);
+        }
+        :root :is(button, input, select, textarea) { font-family: inherit; }
+        a, a:hover, h1, h2 { color: var(--ac-primary); }
+        :root, :root .sidebar { scrollbar-color: var(--ac-border) transparent; accent-color: var(--ac-primary); }
+        :root :is(h1, h2, h3, h4, h5, h6) { font-family: var(--ac-font); font-weight: 900; letter-spacing: -0.025em; }
+        :root :is(.theme-dark, .theme-light) .cd-layout { background-color: var(--ac-background); }
+        :root ::selection { background: var(--ac-primary); color: var(--ac-primary-foreground); }
+        :root body :is(a, button):focus-visible { outline: 2px solid var(--ac-primary) !important; outline-offset: -2px; }
+
+        /* Menu lateral */
+        :root .sidebar { background-color: var(--ac-mantle); color: var(--ac-foreground); }
+        :root .sidebar :is(.sidebar__logo-container, .sidebar__collapse-button) { color: var(--ac-muted-foreground); }
+        :root .sidebar .sidebar__nav-item { border-radius: var(--ac-full); color: var(--ac-muted-foreground); font-weight: 700; }
+        :root .sidebar .sidebar__nav-item i { color: inherit; }
+        :root .sidebar .sidebar__nav-item:hover { background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root .sidebar .sidebar__nav-item--active,
+        :root .sidebar .sidebar__nav-item--active:is(:hover, :focus) { background-color: var(--ac-primary); color: var(--ac-primary-foreground); }
+        :root .sidebar .sidebar__nav-item--active i { color: inherit; }
+
+        :root .sidebar:not(.sidebar--collapsed) .sidebar__nav-item { width: calc(100% + 16px); margin-left: -8px; padding-left: 8px; font-size: 15px; letter-spacing: -0.02em; }
+
+        /* Filtros */
+        :root .filter input[style*='background-color: black'] { background-color: var(--ac-surface) !important; color: var(--ac-foreground) !important; border-radius: var(--ac-full); }
+        :root .filter,
+        :root .filter .filter__header,
+        :root .filter .filter__collapse,
+        :root .filters-group .filters-group__title { color: var(--ac-muted-foreground); }
+        :root .filters-group .filters-group__title { border-color: var(--ac-border); }
+        :root .filter .filter__item { border-radius: var(--ac-full); }
+        :root .filter .filter__item:hover { background-color: var(--ac-surface); }
+        :root .filter .filter__item--selected { background-color: var(--ac-primary-soft); color: var(--ac-primary); font-weight: 700; }
+        :root :is(.filter__header, .filters-group__header) .argo-button,
+        :root :is(.filter__header, .filters-group__header) .argo-button:hover { background: var(--ac-surface) !important; color: var(--ac-foreground); }
+
+        /* Barra do topo */
+        :root :is(.theme-dark, .theme-light) .top-bar { background: var(--ac-card); border-color: var(--ac-border); }
+        :root :is(.theme-dark, .theme-light) :is(.top-bar__title, .top-bar__breadcrumbs) { color: var(--ac-foreground); font-weight: 900; letter-spacing: -0.025em; text-transform: none; }
+        :root .top-bar .top-bar__breadcrumbs a { color: var(--ac-primary); border-radius: var(--ac-full); font-weight: 700; }
+        :root .top-bar .top-bar__breadcrumbs a:hover { background-color: var(--ac-surface); }
+        :root .top-bar .top-bar__sep { border-color: var(--ac-border); }
+        :root .login-logout-button,
+        :root :is(.theme-dark, .theme-light) .login-logout-button { color: var(--ac-primary); border-radius: var(--ac-full); }
+        :root :is(.applications-list__view-type, .application-details__view-type) i { color: var(--ac-muted-foreground); }
+        :root :is(.applications-list__view-type, .application-details__view-type) i.selected { color: var(--ac-primary); }
+
+        /* Botões: neutros; só a ação principal é roxa. */
+        :root .argo-button { border-radius: var(--ac-full); color: var(--ac-primary); font-weight: 800; text-transform: none; }
+        :root .argo-button:not(.disabled):not([disabled]):is(:hover, :focus) { background-color: var(--ac-surface); }
+        :root .argo-button--base,
+        :root .argo-button--base:not(.disabled):not([disabled]):is(:hover, :focus) { background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root .argo-button--base:not(.disabled):not([disabled]):focus { border-color: var(--ac-primary) !important; }
+        :root .argo-button--base-o { box-shadow: none; background-color: transparent; color: var(--ac-muted-foreground); }
+        :root .argo-button--base-o:not(.disabled):not([disabled]):is(:hover, :focus) { background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root .argo-button:not(.disabled):not([disabled]):hover { filter: brightness(1.1); }
+        :root .argo-button--special,
+        :root .argo-button--special:not(.disabled):is(:hover, :focus),
+        :root .argo-button--radius,
+        :root .argo-button--radius:is(:hover, :focus),
+        :root [qe-id='applications-list-button-new-app'].argo-button,
+        :root [qe-id='applications-list-button-create-application'].argo-button,
+        :root .sliding-panel__header .argo-button--base,
+        :root .popup-container__footer .argo-button--base,
+        :root .application-details .argo-button--base:has(.fa-sync),
+        :root .application-details .argo-button--base:has(.fa-sync):not(.disabled):not([disabled]):is(:hover, :focus),
+        :root .login .argo-button,
+        :root [qe-id='applications-list-button-new-app'].argo-button:not(.disabled):not([disabled]):is(:hover, :focus),
+        :root [qe-id='applications-list-button-create-application'].argo-button:not(.disabled):not([disabled]):is(:hover, :focus),
+        :root .sliding-panel__header .argo-button--base:not(.disabled):not([disabled]):is(:hover, :focus),
+        :root .popup-container__footer .argo-button--base:not(.disabled):not([disabled]):is(:hover, :focus),
+        :root .login .argo-button:not(.disabled):not([disabled]):is(:hover, :focus) { background: var(--ac-primary) !important; color: var(--ac-primary-foreground); }
+        :root .argo-button:is(.disabled, [disabled]) { opacity: 0.6; }
+        :root .argo-split-button :is(.argo-split-button__primary, .argo-split-button__toggle),
+        :root .argo-split-button :is(.argo-split-button__primary, .argo-split-button__toggle):not([disabled]):hover { background-color: var(--ac-surface); color: var(--ac-foreground); font-weight: 800; text-transform: none; }
+        :root .argo-split-button .argo-split-button__primary { border-right-color: var(--ac-border); }
+        :root .application-details .application-details__dropdown-anchor-inner { border-left-color: var(--ac-border); }
+        :root .application-details .argo-button:hover .application-details__dropdown-anchor-inner,
+        :root .application-details .application-details__dropdown-anchor-inner:hover { background-color: transparent !important; }
+        :root .argo-button-close::before,
+        :root .argo-button-close::after { background: var(--ac-muted-foreground); }
+
+        /* Cartões, linhas e painéis */
+        :root :is(.theme-dark, .theme-light) .white-box { background-color: var(--ac-card); color: var(--ac-foreground); border-radius: var(--ac-radius-card); box-shadow: var(--ac-lift); }
+        :root .white-box h6 { color: var(--ac-foreground); text-transform: none; }
+        :root :is(.theme-dark, .theme-light) .white-box__details-row { color: var(--ac-foreground); }
+        :root :is(.theme-dark, .theme-light) .white-box__details-row .columns { border-color: var(--ac-border); }
+        :root .white-box .white-box__details-label { color: var(--ac-muted-foreground); }
+        :root .argo-table-list__head { color: var(--ac-muted-foreground); font-weight: 700; }
+        :root :is(.theme-dark, .theme-light) .argo-table-list__row { background: var(--ac-card); color: var(--ac-foreground); border-radius: var(--ac-inner); box-shadow: var(--ac-lift); }
+        :root :is(.theme-dark, .theme-light) .applications-tiles .argo-table-list__row { border-radius: var(--ac-tile); }
+        :root .argo-table-list__row .title-text { color: var(--ac-foreground); }
+        :root .argo-table-list--clickable .argo-table-list__row:hover { background: var(--ac-muted); box-shadow: var(--ac-float); }
+        :root .argo-table-list__row.applications-tiles__selected,
+        :root .applications-tiles .applications-tiles__selected,
+        :root .resources-table .resources-table__row--selected { box-shadow: 0 0 0 2px var(--ac-primary); }
+        :root :is(.applications-list__table-row__overlay-link, .resources-table__row__overlay-link):focus-visible { border-radius: var(--ac-inner); }
+        :root .applications-list .applications-list__entry { border-left-color: transparent; color: var(--ac-muted-foreground); }
+        :root :is(.theme-dark, .theme-light) .applications-list .applications-list__title { color: var(--ac-foreground); font-weight: 900; letter-spacing: -0.025em; }
+        :root .applications-tiles .applications-list__external-link button:hover { color: var(--ac-primary); }
+        :root .resources-table .resources-table__application-link { color: var(--ac-primary); }
+        :root :is(.application-resource-list__kind-icon, .application-resource-list__kind, .resources-table__col-icon, .resources-table__kind) { color: var(--ac-muted-foreground) !important; }
+        :root .status-bar,
+        :root .status-bar .status-bar__segment:not(:first-child) { border-color: var(--ac-background); }
+        :root :is(.theme-dark, .theme-light) .settings-overview__redirect-panel { background-color: var(--ac-card); color: var(--ac-foreground); border-radius: var(--ac-tile); box-shadow: var(--ac-lift); }
+        :root :is(.theme-dark, .theme-light) .settings-overview__redirect-panel:hover { background-color: var(--ac-muted); box-shadow: var(--ac-float); }
+        :root .settings-overview__redirect-panel :is(.settings-overview__redirect-panel__title, .settings-overview__redirect-panel__ico) { color: var(--ac-primary); }
+        :root .settings-overview__redirect-panel__title { font-weight: 900; letter-spacing: -0.025em; }
+        :root :is(.theme-dark, .theme-light) .settings-overview__redirect-panel__description,
+        :root .settings-overview__redirect-panel .settings-overview__redirect-panel__arrow { color: var(--ac-muted-foreground); }
+        :root :is(.theme-dark, .theme-light) .editable-panel .editable-panel__sticky-title { background-color: var(--ac-card); border-color: var(--ac-border); box-shadow: none; }
+        :root .editable-panel .editable-panel__divider { border-color: var(--ac-border); }
+        :root .editable-panel--disabled::after { border-radius: var(--ac-radius-card); }
+
+        /* Etiquetas */
+        :root :is(.application-labels .application-labels__item, .application-summary__label, .application-node-info__label, .tags-input__tag) { background-color: var(--ac-surface); color: var(--ac-foreground); border-radius: 8px; box-shadow: none; }
+        :root .badge-panel { border-color: var(--ac-border); border-radius: var(--ac-inner); }
+        :root .empty-state .empty-state__icon { background-color: var(--ac-surface); }
+        :root .empty-state .empty-state__icon i { color: var(--ac-muted-foreground); }
+        :root :is(.theme-dark, .theme-light) .help-box { background-color: var(--ac-card); color: var(--ac-foreground); border-radius: var(--ac-radius-card); box-shadow: var(--ac-lift); }
+
+        /* Detalhes da aplicação */
+        :root :is(.theme-dark, .theme-light) .application-sync-panel__resource:nth-of-type(odd) { background: var(--ac-surface); border-radius: 8px; }
+        :root :is(.theme-dark, .theme-light) .application-summary .white-box__details p { color: var(--ac-foreground); font-weight: 900; }
+        :root :is(.theme-dark, .theme-light) .application-deployment-history .application-deployment-history__item { background: var(--ac-card); color: var(--ac-foreground); border-radius: var(--ac-inner); box-shadow: var(--ac-lift); }
+        :root :is(.theme-dark, .theme-light) .application-deployment-history .application-deployment-history__item > .columns:first-child { background: var(--ac-surface); color: var(--ac-foreground); border-radius: var(--ac-inner) 0 0 var(--ac-inner); }
+        :root .application-deployment-history .separator { background-color: var(--ac-border); }
+        :root :is(.theme-dark, .theme-light) .application-node-info .tabs__content { background-color: var(--ac-card); }
+        :root .application-node-info .application-node-info__container { border-color: var(--ac-border); }
+        :root .application-node-info__application-link { color: var(--ac-primary); }
+        :root :is(.theme-dark, .theme-light) .application-status-panel { background-color: var(--ac-card); color: var(--ac-foreground); box-shadow: none; }
+        :root :is(.theme-dark, .theme-light) .application-status-panel .application-status-panel__item { border-color: var(--ac-border); color: var(--ac-foreground); }
+        :root :is(.theme-dark, .theme-light) .application-status-panel .application-status-panel__item label { color: var(--ac-muted-foreground); font-weight: 700; }
+        :root :is(.theme-dark, .theme-light) .application-status-panel .application-status-panel__item-value { color: var(--ac-foreground); font-weight: 800; }
+        :root .application-status-panel .application-status-panel__more-button { border-color: transparent; border-radius: var(--ac-full); background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root .application-status-panel .application-status-panel__item-value--Succeeded a { color: var(--ac-success); }
+        :root .application-status-panel .application-status-panel__item-value:is(.application-status-panel__item-value--Running, .application-status-panel__item-value--Terminating) a { color: var(--ac-info); }
+        :root .application-status-panel .application-status-panel__item-value:is(.application-status-panel__item-value--Error, .application-status-panel__item-value--Failed) a { color: var(--ac-destructive); }
+        :root .application-status-panel .application-status-panel__item a.error { color: var(--ac-destructive); }
+        :root .application-status-panel .application-status-panel__item a.warning { color: var(--ac-warning); }
+        :root .application-status-panel .application-status-panel__item a.info { color: var(--ac-success); }
+        :root :is(.status-button, .application-status-panel__item-value__status-button) { border-color: transparent; background-color: var(--ac-surface); }
+        :root :is(.status-button, .application-status-panel__item-value__status-button):hover { background-color: var(--ac-primary-soft); }
+        :root .application-details .application-details__container span { color: var(--ac-primary); }
+        :root .application-details .application-details__refreshing-label { border-color: transparent; border-radius: var(--ac-full); background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root .application-details .graph-options-panel { background: var(--ac-card) !important; border-radius: var(--ac-inner); box-shadow: var(--ac-lift); }
+        :root .application-details .graph-options-panel a { border-radius: var(--ac-inner); color: var(--ac-muted-foreground); }
+        :root .application-details .graph-options-panel a.group-nodes-button:hover { background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root .application-details .graph-options-panel a.group-nodes-button-on { border-color: transparent; background-color: var(--ac-primary); color: var(--ac-primary-foreground); }
+        :root .application-details .graph-options-panel .separator { border-color: var(--ac-border) !important; }
+        :root .application-details .graph-options-panel .zoom-value { border-color: transparent; border-radius: 8px; background-color: var(--ac-surface); color: var(--ac-foreground); }
+
+        /* Árvore de recursos: só cor e canto; o tamanho do nó é calculado pelo Argo. */
+        :root :is(.theme-dark, .theme-light) .application-resource-tree .application-resource-tree__node { background-color: var(--ac-card); color: var(--ac-foreground); border-radius: var(--ac-inner); box-shadow: var(--ac-lift); }
+        :root :is(.theme-dark, .theme-light) .application-resource-tree .application-resource-tree__node:hover { background-color: var(--ac-muted); }
+        :root .application-resource-tree .application-resource-tree__node.active { border: 1px solid var(--ac-primary); }
+        :root .application-resource-tree .application-resource-tree__node.active::after { left: 0; border-radius: inherit; background-color: color-mix(in srgb, var(--ac-primary) 20%, transparent) !important; }
+        :root .application-resource-tree .application-resource-tree__node--orphaned { background-color: var(--ac-mantle) !important; }
+        :root .application-resource-tree .application-resource-tree__node--applicationset { border-color: var(--ac-border) !important; }
+        :root :is(.theme-dark, .theme-light) .application-resource-tree .application-resource-tree__node--pod { background-color: var(--ac-card) !important; }
+        :root :is(.theme-dark, .theme-light) .application-resource-tree :is(.application-resource-tree__node--expansion, .application-resource-tree__node--podgroup--expansion) { background-color: var(--ac-surface); border-radius: 8px; box-shadow: none; }
+        :root .application-resource-tree .application-resource-tree__line { border-top-color: var(--ac-muted-foreground); }
+        :root .application-resource-tree .application-resource-tree__edge .application-resource-tree__line:last-child::after { color: var(--ac-muted-foreground); }
+        :root .application-resource-tree :is(.application-resource-tree__node-kind, .application-resource-tree__node-kind-icon) { color: var(--ac-muted-foreground); }
+        :root :is(.theme-dark, .theme-light) .application-resource-tree .application-resource-tree__node-kind-icon--big { border-color: var(--ac-card); background: var(--ac-surface); color: var(--ac-foreground); }
+        :root .application-resource-tree .application-resource-tree__node .icon-background { color: var(--ac-border); }
+        :root .application-resource-tree .application-resource-tree__node-title { font-weight: 700; }
+        :root .application-resource-tree .application-resource-tree__node-label { border-color: transparent; border-radius: var(--ac-full); background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root .application-resource-tree .application-resource-tree__node-label--appset { background-color: var(--ac-primary-soft); color: var(--ac-primary); }
+        :root :is(.pod-view__node__pod-container__pods, .application-resource-tree__node--lower-section__pod-group__pod-container__pods) { background-color: var(--ac-surface); border-radius: var(--ac-inner); }
+        :root .pod-view__node :is(.pod-view__node__info div, .pod-view__node__info--large) { background-color: var(--ac-surface); color: var(--ac-foreground); border-radius: 8px; }
+        :root .pod-view__settings .pod-view__settings__section { border-color: var(--ac-border); }
+
+        /* Painel que desliza, abas e janelas */
+        :root :is(.theme-dark, .theme-light) .sliding-panel .sliding-panel__wrapper { background-color: var(--ac-background); color: var(--ac-foreground); border-radius: var(--ac-sheet) 0 0 var(--ac-sheet); overflow: hidden; box-shadow: var(--ac-float); }
+        :root :is(.theme-dark, .theme-light) .sliding-panel .sliding-panel__header { background-color: var(--ac-card); border-color: var(--ac-border); color: var(--ac-muted-foreground); }
+        :root .sliding-panel .sliding-panel__header strong { color: var(--ac-foreground); }
+        :root :is(.theme-dark, .theme-light) .sliding-panel .sliding-panel__body { background-color: var(--ac-background); }
+        :root .sliding-panel .sliding-panel__footer { border-color: var(--ac-border); }
+        :root .sliding-panel .sliding-panel__close { color: var(--ac-muted-foreground); }
+        :root .sliding-panel .sliding-panel__close:hover { background-color: var(--ac-surface); color: var(--ac-foreground); }
+        :root :is(.theme-dark, .theme-light) .tabs .tabs__nav { background-color: var(--ac-card); border-color: var(--ac-border); box-shadow: none; }
+        :root :is(.theme-dark, .theme-light) .tabs .tabs__nav.transparent { background-color: transparent; }
+        :root :is(.theme-dark, .theme-light) .tabs .tabs__nav a { color: var(--ac-muted-foreground); font-weight: 700; text-transform: none; }
+        :root :is(.theme-dark, .theme-light) .tabs .tabs__nav a:is(.active, :hover) { color: var(--ac-foreground); }
+        :root .tabs .tabs__nav a i { color: inherit; }
+        :root .tabs .tabs__indicator { background: var(--ac-primary); border-radius: var(--ac-full); }
+        :root .popup-overlay,
+        :root :is(.theme-dark, .theme-light) .popup-overlay { background-color: rgb(0 0 0 / 0.5); }
+        :root :is(.theme-dark, .theme-light) .popup-overlay .popup-container { border-radius: var(--ac-sheet); background-color: var(--ac-card); color: var(--ac-foreground); box-shadow: var(--ac-float); }
+        :root :is(.theme-dark, .theme-light) .popup-container :is(.popup-container__header__normal, .popup-container__body, .popup-container__footer) { background-color: var(--ac-card); }
+        :root .popup-container .popup-container__header__red { background-color: var(--ac-destructive-soft); color: var(--ac-destructive); }
+        :root :is(.theme-dark, .theme-light) .popup-container .popup-container__body :is(h4, p, ul) { color: var(--ac-foreground); }
+
+        /* Menus suspensos */
+        :root .argo-dropdown__content,
+        :root .select .select__options,
+        :root .select-container { background-color: var(--ac-card); color: var(--ac-foreground); border: 0; border-radius: var(--ac-inner); box-shadow: var(--ac-float); }
+        :root .argo-dropdown__content.is-menu ul li,
+        :root .argo-dropdown__content.is-menu ul li.application-details-app-dropdown__item { border-color: var(--ac-border); color: var(--ac-foreground); }
+        :root .argo-dropdown__content.is-menu ul li:hover,
+        :root .application-details__action-menu:focus { background-color: var(--ac-surface); }
+        :root .select .select__option,
+        :root .search-bar__wrapper .select__option { color: var(--ac-foreground); }
+        :root .select__option:is(:hover, .selected),
+        :root .select .select__option:is(:hover, .selected),
+        :root .select-options .select-option:is(:hover, .selected) { background-color: var(--ac-surface); }
+        :root .select .select__search { color: var(--ac-foreground); }
+
+        /* Campos */
+        :root .argo-field,
+        :root .argo-textarea,
+        :root :is(.theme-dark, .theme-light) :is(.argo-field, .argo-textarea) { color: var(--ac-foreground); }
+        :root :is(.argo-field, .argo-textarea, .argo-select, .select__value),
+        :root :is(.theme-dark, .theme-light) .select__value { border-color: var(--ac-border); }
+        :root :is(.argo-field, .argo-textarea):focus { border-color: var(--ac-primary); }
+        :root .error :is(.argo-field, .argo-textarea) { border-color: var(--ac-destructive); }
+        :root .argo-form-row label,
+        :root :is(.theme-dark, .theme-light) .argo-form-row label { color: var(--ac-muted-foreground); text-transform: none; }
+        :root .argo-field-container > :is(.argo-field, .argo-textarea):focus + label.argo-label-placeholder { color: var(--ac-primary); }
+        :root .argo-form-row .argo-form-row__error-msg { color: var(--ac-destructive); }
+        :root .argo-checkbox input + span { border-color: var(--ac-muted-foreground); border-radius: 6px; }
+        :root .argo-checkbox input:checked + span { background-color: var(--ac-primary); color: var(--ac-primary-foreground); }
+        :root .argo-checkbox input:focus { outline-color: var(--ac-primary) !important; }
+        :root .argo-radio input:checked + span { border-color: var(--ac-primary); background-color: var(--ac-primary); box-shadow: inset 0 0 0 3px var(--ac-card); }
+        :root :is(.theme-dark, .theme-light) .search-bar__input { border-color: transparent; border-radius: var(--ac-full); background-color: var(--ac-surface); }
+        :root :is(.theme-dark, .theme-light) .search-bar__input:focus-within { border-color: var(--ac-primary); }
+        :root .search-bar__input :is(i, .argo-field::placeholder) { color: var(--ac-muted-foreground); }
+        :root .search-bar__input .argo-field::placeholder { color: var(--ac-muted-foreground); }
+        :root .search-bar__input .keyboard-hint { border-color: var(--ac-border); border-radius: 8px; color: var(--ac-muted-foreground); }
+        :root .paginate li.selected a { color: var(--ac-foreground); font-weight: 800; }
+
+        /* Login: a arte e o logo do Argo ficam como estão. */
+        :root .login { background: var(--ac-background); }
+        :root .login .login__text { color: var(--ac-foreground); font-weight: 900; letter-spacing: -0.05em; }
+        :root .login .login__box { background-color: var(--ac-card); border-radius: var(--ac-sheet) 0 0 var(--ac-sheet); box-shadow: var(--ac-float); }
+        :root .login .login__saml-separator { border-color: var(--ac-border); color: var(--ac-muted-foreground); }
+        :root .login .login__saml-separator > span { background: var(--ac-card); }
+
+        /* Status: o Argo pinta estes ícones com cor inline, então só dá para trocar pela cor original. */
+        :root :is(i, svg, span, a, div)[style*='color: rgb(24, 190, 148)'] { color: var(--ac-success) !important; }
+        :root :is(i, svg, span, a, div)[style*='color: rgb(244, 192, 48)'] { color: var(--ac-warning) !important; }
+        :root :is(i, svg, span, a, div)[style*='color: rgb(13, 173, 234)'] { color: var(--ac-info) !important; }
+        :root :is(i, svg, span, a, div):is([style*='color: rgb(233, 109, 118)'], [style*='color: rgb(222, 48, 61)']) { color: var(--ac-destructive) !important; }
+        :root [style*='background-color: rgb(24, 190, 148)'] { background-color: var(--ac-success) !important; }
+        :root [style*='background-color: rgb(244, 192, 48)'] { background-color: var(--ac-warning) !important; }
+        :root [style*='background-color: rgb(13, 173, 234)'] { background-color: var(--ac-info) !important; }
+        :root [style*='background-color: rgb(233, 109, 118)'] { background-color: var(--ac-destructive) !important; }
+        :root :is(.pod-view__node__pod, .application-resource-tree__node--lower-section__pod-group__pod):is([class*='--healthy'], [class*='--succeeded']) { background-color: var(--ac-success); }
+        :root :is(.pod-view__node__pod, .application-resource-tree__node--lower-section__pod-group__pod):is([class*='--pending'], [class*='--suspended']) { background-color: var(--ac-warning); }
+        :root :is(.pod-view__node__pod, .application-resource-tree__node--lower-section__pod-group__pod):is([class*='--running'], [class*='--progressing']) { background-color: var(--ac-info); }
+        :root :is(.pod-view__node__pod, .application-resource-tree__node--lower-section__pod-group__pod):is([class*='--failed'], [class*='--degraded']) { background-color: var(--ac-destructive); }
+        :root svg.spin path[fill='#0DADEA'] { fill: var(--ac-info); }
+{% endraw %}
     # O Ingress do chart sai: os Ingress mergeable abaixo separam a interface (só VPN) do webhook (público).
     server:
       ingress:
