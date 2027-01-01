@@ -9,3 +9,9 @@ resources:
   - k8s/deployment.yaml
   - k8s/service.yaml
   - k8s/ingress.yaml
+# Tema da Acerola: o nome do ConfigMap leva o hash do conteúdo, então mudar o tema recria o pod.
+configMapGenerator:
+  - name: headlamp-acerola-theme
+    files:
+      - plugins/acerola-theme/main.js
+      - plugins/acerola-theme/package.json
