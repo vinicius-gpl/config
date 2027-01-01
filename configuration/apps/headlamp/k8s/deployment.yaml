@@ -37,8 +37,16 @@ spec:
               port: http
           securityContext:
             allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: acerola-theme
+              mountPath: /headlamp/plugins/acerola-theme
+              readOnly: true
           resources:
             requests:
               memory: 64Mi
             limits:
               memory: 256Mi
+      volumes:
+        - name: acerola-theme
+          configMap:
+            name: headlamp-acerola-theme

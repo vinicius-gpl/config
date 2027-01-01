@@ -11,6 +11,11 @@ estável mais nova, no ar desde 15/10). Roda só em cluster (k8s ou k3s), porque
 - Acesso só pela VPN: `https://headlamp.nostradamus.vinicius-gpl.com`, com a Policy `vpn-only` do NGINX Ingress
   e o certificado do cert-manager. Em outro cluster, trocar o host e a rede em [`k8s/ingress.yaml`](k8s/ingress.yaml).
 
+## Visual
+
+O plugin [`plugins/acerola-theme`](plugins/acerola-theme/main.js) registra os temas `Acerola escuro` (padrão) e
+`Acerola claro`. Quem já escolheu outro tema troca em Settings → General → Theme.
+
 ## Rodar
 
 ```bash

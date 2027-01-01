@@ -1,0 +1,9 @@
+{
+  "name": "acerola-theme",
+  "version": "1.0.0",
+  "description": "Temas da Acerola (escuro e claro) para o Headlamp",
+  "main": "main.js",
+  "devDependencies": {
+    "@kinvolk/headlamp-plugin": "^0.13.0"
+  }
+}
